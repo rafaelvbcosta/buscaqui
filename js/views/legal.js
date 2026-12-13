@@ -1,5 +1,5 @@
-import { state } from '../store.js?v=202611142102';
-import { ICON, CONTATO_EMAIL, TERMOS_VERSAO } from '../ui.js?v=202611142102';
+import { state } from '../store.js?v=202612131238';
+import { ICON, CONTATO_EMAIL, TERMOS_VERSAO } from '../ui.js?v=202612131238';
 
 // ============================================================
 // POLÍTICA DE PRIVACIDADE E TERMOS DE USO (abrem logado ou não)
@@ -98,7 +98,9 @@ export function privacy(el) {
 
     <h2>9. Cookies e armazenamento no navegador</h2>
     <p>O BuscAqui <b>não</b> usa cookies de propaganda nem rastreadores. O navegador guarda apenas o necessário
-      para manter você conectado e lembrar os filtros da busca de vagas.</p>
+      para manter você conectado e lembrar os filtros da busca de vagas. Se você instalar o app BuscAqui na tela
+      inicial, o aparelho também guarda uma cópia dos arquivos do site (para abrir mais rápido e avisar quando estiver
+      sem internet) e a data em que você tocou em "Agora não" no convite para instalar. Nada disso sai do seu aparelho.</p>
 
     <h2>10. Idade</h2>
     <p>O BuscAqui é só para <b>maiores de 18 anos</b>. Não guardamos, de propósito, dados de menores de idade; se

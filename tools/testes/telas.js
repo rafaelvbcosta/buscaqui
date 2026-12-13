@@ -18,6 +18,15 @@ const FILTRO = process.argv.slice(3);
 
 // [nome, endereço (hash), cenário, largura, altura, (opcional) seletor para clicar OU função async (pg) => {...} antes do print]
 const C = { role: 'candidato' }, P = { role: 'profissional' }, E = { role: 'empresa' }, A = { role: 'candidato', admin: true };
+// App instalável: celular Android/iPhone (userAgent) e o aviso do Chrome de que dá para instalar (beforeinstallprompt)
+const UA_ANDROID = 'Mozilla/5.0 (Linux; Android 14; SM-A155M) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const UA_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+const podeInstalar = (pg) => pg.evaluate(() => {
+  const e = new Event('beforeinstallprompt', { cancelable: true });
+  e.prompt = async () => {}; e.userChoice = Promise.resolve({ outcome: 'dismissed' });
+  window.dispatchEvent(e);
+});
+const esperaConvite = (pg) => pg.waitForTimeout(2400);
 const TELAS = [
   ['inicio', '/', { ...C, deslogado: true }, 390, 844],
   ['entrar', '/entrar', { ...C, deslogado: true }, 390, 844],
@@ -78,6 +87,20 @@ const TELAS = [
   }],
   ['privacidade', '/privacidade', { ...C, deslogado: true }, 390, 844],
   ['termos', '/termos', P, 1280, 900],
+  ['instalar-android', '/instalar', { ...C, deslogado: true, ua: UA_ANDROID }, 390, 844, async (pg) => { await podeInstalar(pg); }],
+  ['instalar-android-passos', '/instalar', { ...C, ua: UA_ANDROID }, 390, 844],
+  ['instalar-iphone', '/instalar', { ...C, ua: UA_IPHONE }, 390, 844],
+  ['instalar-pc', '/instalar', E, 1280, 900],
+  ['convite-android', '/vagas', { ...C, ua: UA_ANDROID }, 390, 844, async (pg) => { await podeInstalar(pg); await esperaConvite(pg); }],
+  ['convite-iphone', '/', { ...C, deslogado: true, ua: UA_IPHONE }, 390, 844, esperaConvite],
+  ['convite-agora-nao', '/vagas', { ...C, ua: UA_IPHONE }, 390, 844, async (pg) => {
+    await esperaConvite(pg); await pg.click('#app-invite [data-depois]');
+    const ate = await pg.evaluate(() => Number(localStorage.getItem('buscaqui_convite_app_ate')));
+    const dias = Math.round((ate - Date.now()) / 864e5);
+    if (dias !== 14 || (await pg.$('#app-invite'))) throw new Error('"Agora não" devia esconder o convite por 14 dias (deu ' + dias + ')');
+    await pg.reload(); await pg.waitForTimeout(3300);
+    if (await pg.$('#app-invite')) throw new Error('o convite voltou depois do "Agora não"');
+  }],
 ];
 
 (async () => {
@@ -86,7 +109,8 @@ const TELAS = [
   let falhas = 0;
   for (const [nome, hash, cen, w, h, clicar] of TELAS) {
     if (FILTRO.length && !FILTRO.some((f) => nome.includes(f))) continue;
-    const pg = await br.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: w < 500 ? 2 : 1.25 });
+    const pg = await br.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: w < 500 ? 2 : 1.25,
+      ...(cen.ua ? { userAgent: cen.ua, isMobile: true, hasTouch: true } : {}) });
     const erros = [];
     pg.on('pageerror', (e) => erros.push(e.message));
     pg.on('console', (m) => m.type() === 'error' && !/404|Failed to load resource/.test(m.text()) && erros.push(m.text()));
@@ -111,7 +135,10 @@ const TELAS = [
     });
     await pg.goto('http://app.local/#' + hash);
     await pg.waitForTimeout(900);
-    if (typeof clicar === 'function') { await clicar(pg); await pg.waitForTimeout(600); }
+    if (typeof clicar === 'function') {
+      try { await clicar(pg); } catch (e) { erros.push('passo do teste: ' + e.message); }
+      await pg.waitForTimeout(600);
+    }
     else if (clicar) { await pg.click(clicar); await pg.waitForTimeout(400); }
     await pg.screenshot({ path: path.join(SAIDA, `${nome}.png`), fullPage: true });
     console.log(`${erros.length ? 'ERRO' : 'ok  '}  ${nome}${erros.length ? '  ' + erros.join(' | ') : ''}`);

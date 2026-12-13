@@ -1,15 +1,17 @@
-import { sb, configured, recoveryFromUrl } from './supabase.js?v=202611142102';
-import { state, clearState, loadUserData, role, homeFor, isAdmin } from './store.js?v=202611142102';
-import { ICON, esc, avatar, loading } from './ui.js?v=202611142102';
-import * as auth from './views/auth.js?v=202611142102';
-import * as cand from './views/candidato.js?v=202611142102';
-import * as serv from './views/servicos.js?v=202611142102';
-import * as emp from './views/empresa.js?v=202611142102';
-import * as perfil from './views/perfil.js?v=202611142102';
-import * as planos from './views/planos.js?v=202611142102';
-import * as admin from './views/admin.js?v=202611142102';
-import * as sugestoes from './views/sugestoes.js?v=202611142102';
-import * as legal from './views/legal.js?v=202611142102';
+import { sb, configured, recoveryFromUrl } from './supabase.js?v=202612131238';
+import { state, clearState, loadUserData, role, homeFor, isAdmin } from './store.js?v=202612131238';
+import { ICON, esc, avatar, loading } from './ui.js?v=202612131238';
+import * as auth from './views/auth.js?v=202612131238';
+import * as cand from './views/candidato.js?v=202612131238';
+import * as serv from './views/servicos.js?v=202612131238';
+import * as emp from './views/empresa.js?v=202612131238';
+import * as perfil from './views/perfil.js?v=202612131238';
+import * as planos from './views/planos.js?v=202612131238';
+import * as admin from './views/admin.js?v=202612131238';
+import * as sugestoes from './views/sugestoes.js?v=202612131238';
+import * as legal from './views/legal.js?v=202612131238';
+import { instalar } from './views/instalar.js?v=202612131238';
+import { startPwa } from './pwa.js?v=202612131238';
 
 // ---------------------------------------------------------------
 // Rotas (endereços das telas)
@@ -24,6 +26,7 @@ const PUBLIC = [
 const LEGAL = [
   { path: /^\/privacidade$/, view: legal.privacy },
   { path: /^\/termos$/, view: legal.terms },
+  { path: /^\/instalar$/, view: instalar },
 ];
 
 const ROUTES = [
@@ -132,7 +135,7 @@ function renderShell() {
         <a href="#/perfil" data-nav="/perfil">${ICON.settings}<span>Minha conta</span></a>
         <button id="btn-logout" class="sidenav-logout">${ICON.logout}<span>Sair</span></button>
         <div class="sidenav-foot">Encontre. Conecte. Trabalhe.
-          <span class="sidenav-legal"><a href="#/privacidade">Privacidade</a> · <a href="#/termos">Termos</a></span></div>
+          <span class="sidenav-legal"><a href="#/privacidade">Privacidade</a> · <a href="#/termos">Termos</a> · <a href="#/instalar">Instalar app</a></span></div>
       </nav>
       <main id="view" class="view"></main>
     </div>
@@ -234,6 +237,7 @@ function setupScreen() {
 // Início
 // ---------------------------------------------------------------
 async function start() {
+  startPwa();
   if (!configured) return setupScreen();
   app.innerHTML = loading('Abrindo o BuscAqui...');
 
