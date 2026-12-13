@@ -224,5 +224,89 @@ select pg_temp.deve_falhar($$update jobs set status='aberta' where id='b9000000-
 update jobs set paid_until = now() + interval '5 years' where id='b9000000-0000-4000-8000-000000000004';
 select pg_temp.confere((select paid_until < now() + interval '100 days' from jobs where id='b9000000-0000-4000-8000-000000000004'), 'empresa continua sem poder mudar o prazo da vaga');
 reset role;
+-- Avisos de candidaturas (site e e-mail). Empresa E9 nova, com a vaga "Vaga dos avisos" e 1 candidatura (do candidato 9).
+select pg_temp.como('');
+insert into auth.users(id,email,raw_user_meta_data) values ('e9000000-0000-4000-8000-000000000009','emp9@teste','{"role":"empresa"}'),
+  ('f9000000-0000-4000-8000-000000000009','cand9@teste','{"role":"candidato"}');
+insert into companies(id,owner_id,name,cnpj) values ('ca900000-0000-4000-8000-000000000009','e9000000-0000-4000-8000-000000000009','Empresa Avisos','33.000.167/0001-01');
+insert into jobs(id,company_id,title,category,modality,description) values ('b9000000-0000-4000-8000-000000000009','ca900000-0000-4000-8000-000000000009','Vaga dos avisos','x','Presencial','d');
+insert into applications(job_id,candidate_id) values ('b9000000-0000-4000-8000-000000000009','f9000000-0000-4000-8000-000000000009');
+select set_config('teste.token', (select token from avisos_config), false),
+       set_config('teste.vaga', 'b9000000-0000-4000-8000-000000000009', false);
+create or replace function pg_temp.aviso(uid text, tipo text) returns jsonb language sql as $f$
+  select x from jsonb_array_elements(public.avisos_pendentes(current_setting('teste.token'))) x
+  where x->>'user_id' = uid and x->>'tipo' = tipo $f$;
+set role anon;
+select pg_temp.deve_falhar($$select public.avisos_pendentes('senha-errada')$$, 'avisos: sem a senha interna ninguém lê a lista de e-mails');
+select pg_temp.deve_falhar($$select public.avisos_enviado('senha-errada', '{}'::jsonb)$$, 'avisos: sem a senha interna ninguém marca e-mail como enviado');
+select pg_temp.confere((select count(*) = 0 from avisos_config), 'avisos: a senha interna não é lida pelo site');
+select pg_temp.confere((select (x->>'total')::int = 1 and x->>'email' = 'emp9@teste'
+    and (select array_agg(k order by k) from jsonb_object_keys(x->'vagas'->0) k) = array['qtd','vaga']
+    and x->'vagas'->0->>'vaga' = 'Vaga dos avisos'
+  from pg_temp.aviso('e9000000-0000-4000-8000-000000000009', 'empresa') x), 'avisos: empresa recebe e-mail só com o nome da vaga e a quantidade (sem dados do candidato)');
+select public.avisos_enviado(current_setting('teste.token'), pg_temp.aviso('e9000000-0000-4000-8000-000000000009', 'empresa'));
+select pg_temp.confere(pg_temp.aviso('e9000000-0000-4000-8000-000000000009', 'empresa') is null, 'avisos: depois de enviado, o mesmo candidato não gera outro e-mail');
+reset role;
+set role authenticated;
+select pg_temp.como('c9000000-0000-4000-8000-000000000001');
+insert into applications(job_id, candidate_id, aviso_status) values (current_setting('teste.vaga')::uuid, auth.uid(), 'aprovada');
+select pg_temp.confere((select aviso_status = 'enviada' from applications where candidate_id = auth.uid() and job_id = current_setting('teste.vaga')::uuid), 'avisos: candidato não mexe no controle de aviso');
+update profiles set ultimo_aviso_em = now() + interval '1 year' where id = auth.uid();
+select pg_temp.confere((select ultimo_aviso_em is null from profiles where id = auth.uid()), 'avisos: usuário não mexe na data do último aviso');
+reset role;
+set role anon;
+select pg_temp.confere(pg_temp.aviso('e9000000-0000-4000-8000-000000000009', 'empresa') is null, 'avisos: candidato novo dentro de 1 hora espera (no máximo 1 e-mail por hora)');
+reset role;
+select pg_temp.como('');
+update profiles set ultimo_aviso_em = now() - interval '61 minutes' where id = 'e9000000-0000-4000-8000-000000000009';
+set role anon;
+select pg_temp.confere((select (x->>'total')::int = 1 from pg_temp.aviso('e9000000-0000-4000-8000-000000000009', 'empresa') x), 'avisos: passada 1 hora, vai um e-mail só com o candidato novo');
+reset role;
+set role authenticated;
+select pg_temp.como('e9000000-0000-4000-8000-000000000009');
+select pg_temp.confere((select novos = 2 from public.company_new_candidates() where job_id = current_setting('teste.vaga')::uuid), 'site: empresa vê 2 candidatos novos na vaga');
+select public.mark_candidates_seen(current_setting('teste.vaga')::uuid);
+select pg_temp.confere((select novos = 0 from public.company_new_candidates() where job_id = current_setting('teste.vaga')::uuid), 'site: abrir a lista de candidatos zera o contador');
+select pg_temp.como('e9000000-0000-4000-8000-000000000002');
+select pg_temp.deve_falhar($$select public.mark_candidates_seen(current_setting('teste.vaga')::uuid)$$, 'site: outra empresa não mexe no contador da vaga');
+select pg_temp.confere(not exists (select 1 from public.company_new_candidates() where job_id = current_setting('teste.vaga')::uuid), 'site: outra empresa não vê o contador da vaga');
+reset role;
+set role anon;
+select pg_temp.confere(pg_temp.aviso('e9000000-0000-4000-8000-000000000009', 'empresa') is null, 'avisos: candidato já visto no site não gera e-mail');
+select pg_temp.confere(pg_temp.aviso('c9000000-0000-4000-8000-000000000001', 'candidato') is null, 'avisos: candidatura só enviada não gera e-mail para o candidato');
+reset role;
+set role authenticated;
+select pg_temp.como('e9000000-0000-4000-8000-000000000009');
+update applications set status = 'entrevista', interview_at = now() + interval '1 day', aviso_status = 'entrevista'
+  where job_id = current_setting('teste.vaga')::uuid and candidate_id = 'c9000000-0000-4000-8000-000000000001';
+reset role;
+set role anon;
+select pg_temp.confere((select x->'itens'->0->>'status' = 'entrevista' and x->'itens'->0->>'vaga' = 'Vaga dos avisos' and x->>'email' = 'cand@teste'
+  from pg_temp.aviso('c9000000-0000-4000-8000-000000000001', 'candidato') x), 'avisos: entrevista marcada gera e-mail para o candidato (e a empresa não consegue impedir)');
+reset role;
+set role authenticated;
+select pg_temp.como('c9000000-0000-4000-8000-000000000001');
+update profiles set email_avisos = false where id = auth.uid();
+reset role;
+set role anon;
+select pg_temp.confere(pg_temp.aviso('c9000000-0000-4000-8000-000000000001', 'candidato') is null, 'avisos: quem desligou "Receber e-mails de avisos" não recebe');
+reset role;
+set role authenticated;
+select pg_temp.como('c9000000-0000-4000-8000-000000000001');
+update profiles set email_avisos = true where id = auth.uid();
+reset role;
+set role anon;
+select public.avisos_enviado(current_setting('teste.token'), pg_temp.aviso('c9000000-0000-4000-8000-000000000001', 'candidato'));
+select pg_temp.confere(pg_temp.aviso('c9000000-0000-4000-8000-000000000001', 'candidato') is null, 'avisos: depois de enviado, a mesma mudança não gera outro e-mail');
+reset role;
+select pg_temp.como('');
+update profiles set ultimo_aviso_em = now() - interval '61 minutes' where id = 'c9000000-0000-4000-8000-000000000001';
+set role authenticated;
+select pg_temp.como('e9000000-0000-4000-8000-000000000009');
+update applications set status = 'recusada' where job_id = current_setting('teste.vaga')::uuid and candidate_id = 'c9000000-0000-4000-8000-000000000001';
+reset role;
+set role anon;
+select pg_temp.confere((select x->'itens'->0->>'status' = 'recusada' from pg_temp.aviso('c9000000-0000-4000-8000-000000000001', 'candidato') x), 'avisos: nova mudança (não selecionado) gera novo e-mail depois de 1 hora');
+reset role;
 \echo
 \echo 'Todos os testes de segurança passaram.'

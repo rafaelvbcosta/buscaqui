@@ -1460,6 +1460,232 @@ $$;
 revoke all on function public.use_package_credit(uuid) from public, anon;
 grant execute on function public.use_package_credit(uuid) to authenticated;
 
+-- ---------- Avisos de candidaturas (no site e por e-mail) ----------
+-- Empresa: contador de candidatos novos (zera ao abrir a lista de candidatos da vaga) e e-mail agrupado,
+--   no máximo 1 a cada hora, SEM dados do candidato (só o nome da vaga e a quantidade).
+-- Candidato: e-mail quando a empresa muda a candidatura (em análise, entrevista, aprovado, não selecionado),
+--   também agrupado e no máximo 1 por hora.
+-- Quem não quiser: Minha conta › "Receber e-mails de avisos" (profiles.email_avisos, ligado por padrão).
+-- O envio é feito pela Edge Function "avisos" (supabase/functions/avisos), chamada a cada 10 minutos pelo
+-- pg_cron só quando há aviso para mandar. Ela usa o Gmail do BuscAqui (senha de app no segredo GMAIL_SENHA_APP).
+alter table public.profiles add column if not exists email_avisos boolean not null default true;
+alter table public.profiles add column if not exists ultimo_aviso_em timestamptz;
+
+-- Colunas de controle. Na primeira vez, marca tudo o que já existe como "já avisado" (não manda e-mail do passado).
+do $$
+begin
+  if not exists (select 1 from information_schema.columns
+                 where table_schema = 'public' and table_name = 'jobs' and column_name = 'candidates_seen_at') then
+    alter table public.jobs add column candidates_seen_at timestamptz;
+    update public.jobs set candidates_seen_at = now();
+  end if;
+  if not exists (select 1 from information_schema.columns
+                 where table_schema = 'public' and table_name = 'companies' and column_name = 'avisado_ate') then
+    alter table public.companies add column avisado_ate timestamptz;
+    update public.companies set avisado_ate = now();
+  end if;
+  if not exists (select 1 from information_schema.columns
+                 where table_schema = 'public' and table_name = 'applications' and column_name = 'aviso_status') then
+    alter table public.applications add column aviso_status text;
+    alter table public.applications add column aviso_interview_at timestamptz;
+    update public.applications set aviso_status = status, aviso_interview_at = interview_at;
+    alter table public.applications alter column aviso_status set default 'enviada';
+  end if;
+end $$;
+
+-- O site não mexe nas colunas de controle da candidatura (só o próprio banco, ao enviar o e-mail).
+-- SEM security definer de propósito (igual ao jobs_protect): barra só quem vem do site.
+create or replace function public.applications_aviso_guard()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if current_user in ('authenticated', 'anon') then
+    if tg_op = 'INSERT' then
+      new.aviso_status := 'enviada';
+      new.aviso_interview_at := null;
+    else
+      new.aviso_status := old.aviso_status;
+      new.aviso_interview_at := old.aviso_interview_at;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists applications_aviso_guard on public.applications;
+create trigger applications_aviso_guard before insert or update on public.applications
+  for each row execute function public.applications_aviso_guard();
+
+-- Perfil (versão final desta função): o usuário também não mexe na data do último aviso.
+create or replace function public.protect_profile_flags()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null and not public.is_admin() then
+    new.is_admin := old.is_admin;
+    new.blocked  := old.blocked;
+    new.terms_accepted_at := old.terms_accepted_at;  -- o aceite não pode ser mudado pelo usuário
+    new.terms_version     := old.terms_version;
+    new.ultimo_aviso_em   := old.ultimo_aviso_em;
+  end if;
+  new.cpf := null;
+  return new;
+end;
+$$;
+
+-- Site: candidatos novos por vaga da empresa logada (chegaram depois da última vez que ela abriu a lista)
+create or replace function public.company_new_candidates()
+returns table (job_id uuid, novos int) language sql stable security definer set search_path = public as $$
+  select j.id, count(a.id)::int
+  from jobs j
+  join companies c on c.id = j.company_id
+  left join applications a on a.job_id = j.id
+    and a.created_at > coalesce(j.candidates_seen_at, '-infinity'::timestamptz)
+  where c.owner_id = auth.uid()
+  group by j.id;
+$$;
+revoke all on function public.company_new_candidates() from public, anon;
+grant execute on function public.company_new_candidates() to authenticated;
+
+-- Site: a empresa abriu a lista de candidatos da vaga (zera o contador). Devolve o horário anterior.
+create or replace function public.mark_candidates_seen(jid uuid)
+returns timestamptz language plpgsql security definer set search_path = public as $$
+declare v_antes timestamptz;
+begin
+  select j.candidates_seen_at into v_antes
+  from jobs j join companies c on c.id = j.company_id
+  where j.id = jid and c.owner_id = auth.uid();
+  if not found then raise exception 'Escolha uma vaga da sua empresa.'; end if;
+  update jobs set candidates_seen_at = now() where id = jid;
+  return v_antes;
+end;
+$$;
+revoke all on function public.mark_candidates_seen(uuid) from public, anon;
+grant execute on function public.mark_candidates_seen(uuid) to authenticated;
+
+-- Senha interna entre o agendador (pg_cron) e a Edge Function. Gerada aqui; ninguém do site consegue ler
+-- (RLS ligado e sem nenhuma política). Não precisa ser copiada para lugar nenhum.
+create table if not exists public.avisos_config (
+  id        int primary key default 1 check (id = 1),
+  token     text not null default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
+  criado_em timestamptz not null default now()
+);
+alter table public.avisos_config enable row level security;
+insert into public.avisos_config (id) values (1) on conflict (id) do nothing;
+revoke all on public.avisos_config from anon, authenticated;
+
+-- Lista dos e-mails a mandar agora (uso interno). Um item por pessoa, já agrupado.
+create or replace function public.avisos_lista(p_limite int default 40)
+returns jsonb language sql stable security definer set search_path = public as $$
+  with pode as (  -- quem pode receber agora: quer avisos, não está bloqueado e não recebeu nada na última hora
+    select p.id, p.full_name, coalesce(u.email, p.email) as email
+    from profiles p left join auth.users u on u.id = p.id
+    where p.email_avisos and not p.blocked
+      and (p.ultimo_aviso_em is null or p.ultimo_aviso_em < now() - interval '1 hour')
+      and coalesce(u.email, p.email) is not null
+  ),
+  novos as (     -- empresa: candidaturas que ela ainda não viu no site nem recebeu por e-mail
+    select c.owner_id, c.name, j.title, count(*) as qtd, max(a.created_at) as ate
+    from applications a
+    join jobs j on j.id = a.job_id
+    join companies c on c.id = j.company_id
+    where c.owner_id in (select id from pode)
+      and a.created_at > greatest(coalesce(c.avisado_ate, '-infinity'::timestamptz),
+                                  coalesce(j.candidates_seen_at, '-infinity'::timestamptz))
+    group by c.owner_id, c.name, j.id, j.title
+  ),
+  empresas as (
+    select n.owner_id as user_id, n.name as nome, max(n.ate) as ate, sum(n.qtd)::int as total,
+           jsonb_agg(jsonb_build_object('vaga', n.title, 'qtd', n.qtd) order by n.ate desc) as vagas
+    from novos n group by n.owner_id, n.name
+  ),
+  candidatos as ( -- candidato: candidaturas que mudaram depois do último aviso
+    select a.candidate_id as user_id,
+           jsonb_agg(jsonb_build_object('id', a.id, 'status', a.status, 'interview_at', a.interview_at,
+                                        'vaga', j.title, 'empresa', c.name) order by a.created_at desc) as itens
+    from applications a
+    join jobs j on j.id = a.job_id
+    join companies c on c.id = j.company_id
+    where a.candidate_id in (select id from pode)
+      and a.status in ('em_analise', 'entrevista', 'aprovada', 'recusada')
+      and (a.status is distinct from a.aviso_status
+           or (a.status = 'entrevista' and a.interview_at is distinct from a.aviso_interview_at))
+    group by a.candidate_id
+  ),
+  tudo as (
+    select 'empresa' as tipo, e.user_id, p.email, e.nome, e.ate, e.total, e.vagas, null::jsonb as itens
+    from empresas e join pode p on p.id = e.user_id
+    union all
+    select 'candidato', c.user_id, p.email, nullif(split_part(trim(p.full_name), ' ', 1), ''), null, null, null, c.itens
+    from candidatos c join pode p on p.id = c.user_id
+  )
+  select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) from (select * from tudo limit greatest(p_limite, 1)) t;
+$$;
+revoke all on function public.avisos_lista(int) from public, anon, authenticated;
+
+create or replace function public.avisos_tem_pendentes()
+returns boolean language sql stable security definer set search_path = public as $$
+  select jsonb_array_length(public.avisos_lista(1)) > 0;
+$$;
+revoke all on function public.avisos_tem_pendentes() from public, anon, authenticated;
+
+-- Chamadas pela Edge Function (com a chave pública). Sem a senha interna certa, não fazem nada.
+create or replace function public.avisos_pendentes(p_token text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if p_token is null or p_token <> (select token from avisos_config where id = 1) then
+    raise exception 'TOKEN_INVALIDO';
+  end if;
+  return public.avisos_lista(40);
+end;
+$$;
+
+-- Marca como avisado o que acabou de ser enviado por e-mail (p_msg = um item de avisos_pendentes)
+create or replace function public.avisos_enviado(p_token text, p_msg jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_user uuid := (p_msg->>'user_id')::uuid; v_item jsonb;
+begin
+  if p_token is null or p_token <> (select token from avisos_config where id = 1) then
+    raise exception 'TOKEN_INVALIDO';
+  end if;
+  if p_msg->>'tipo' = 'empresa' then
+    update companies set avisado_ate = greatest(coalesce(avisado_ate, '-infinity'::timestamptz),
+                                                (p_msg->>'ate')::timestamptz)
+    where owner_id = v_user;
+  else
+    for v_item in select * from jsonb_array_elements(coalesce(p_msg->'itens', '[]'::jsonb)) loop
+      update applications
+      set aviso_status = v_item->>'status', aviso_interview_at = (v_item->>'interview_at')::timestamptz
+      where id = (v_item->>'id')::uuid and candidate_id = v_user;
+    end loop;
+  end if;
+  update profiles set ultimo_aviso_em = now() where id = v_user;
+end;
+$$;
+revoke all on function public.avisos_pendentes(text) from public;
+revoke all on function public.avisos_enviado(text, jsonb) from public;
+grant execute on function public.avisos_pendentes(text) to anon, authenticated;
+grant execute on function public.avisos_enviado(text, jsonb) to anon, authenticated;
+
+-- Agendador: a cada 10 minutos, SE houver aviso para mandar, chama a Edge Function "avisos".
+-- (No banco de teste local não há pg_cron/pg_net: esta parte é pulada.)
+do $do$
+begin
+  if exists (select 1 from pg_available_extensions where name = 'pg_cron')
+     and exists (select 1 from pg_available_extensions where name = 'pg_net') then
+    create extension if not exists pg_net;
+    create extension if not exists pg_cron;
+    perform cron.schedule('buscaqui-avisos', '*/10 * * * *', $cmd$
+      select net.http_post(
+        url := 'https://tjfzpobrqqoecktotlzy.supabase.co/functions/v1/avisos',
+        headers := jsonb_build_object('Content-Type', 'application/json',
+                                      'x-avisos-token', (select token from public.avisos_config where id = 1)),
+        body := '{}'::jsonb,
+        timeout_milliseconds := 30000)
+      where public.avisos_tem_pendentes();
+    $cmd$);
+  else
+    raise notice 'pg_cron/pg_net não disponíveis: avisos por e-mail não agendados (normal no teste local).';
+  end if;
+end $do$;
+
 -- PARA VIRAR ADMIN (rodar uma vez só, trocando o e-mail pelo da conta admin):
 --   update public.profiles set is_admin = true where email = 'SEU_EMAIL_AQUI';
 

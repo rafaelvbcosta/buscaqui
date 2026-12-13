@@ -2,7 +2,7 @@
 
 > Leia também **`PROJECT_STATUS.md`** (o que está pronto, pendências, bugs e próximos passos).
 > Atualizado em 03/11/2026, conferido contra o código da branch `main` (commit `db70b17`, PR #16); app instalável
-> (PWA) acrescentado em 13/12/2026 (PR #32).
+> (PWA) acrescentado em 13/12/2026 (PR #32); notificações de candidaturas no PR #33.
 
 ## 1. Objetivo e escopo
 BuscAqui ("Encontre. Conecte. Trabalhe.") é um site responsivo (celular e computador) **exclusivo para Arcos - MG**
@@ -92,6 +92,9 @@ js/views/instalar.js     Como instalar (#/instalar): botão Instalar o app + pas
 supabase/setup.sql       banco inteiro (tabelas, gatilhos, RLS, buckets, exemplos). REEXECUTÁVEL
 supabase/remover-exemplos.sql  apaga empresas/vagas/profissionais de exemplo (owner_id/user_id nulos)
 supabase/emails/         modelos dos e-mails de login (colar no painel do Supabase)
+supabase/functions/avisos/  Edge Function "avisos" (Deno): index.ts envia pelo Gmail (segredo GMAIL_SENHA_APP,
+                         Verify JWT DESLIGADO, só chave pública + senha interna x-avisos-token); emails.js monta os
+                         textos (puro, testado em Node). Publicar no painel/CLI do Supabase; não vai para o GitHub Pages
 tools/versao.py          troca o ?v=AAAAMMDDHHMM de TODOS os imports (cache do navegador)
 .github/workflows/manter-supabase-ativo.yml  4x por dia lê o banco (chave pública) para o Supabase grátis não pausar
 ```
@@ -116,7 +119,12 @@ dentro de outro app), quadro em Minha conta e links no rodapé da página inicia
 `professionals` (autônomos E divulgação de empresas via `company_id`), `service_requests`, `subscriptions`,
 `app_settings` (`pix_chave`, `pix_nome`, `promo_ate`, `exemplos_removidos`), `trial_registry`, `feedbacks`, `user_docs` (CPF do autônomo; só o dono e o
 admin leem — **nunca** guardar CPF em `profiles`, que outras pessoas podem ler). Buckets: `avatars` e `logos` (públicos),
-`curriculos` (privado). Gatilho `handle_new_user` cria o profile no cadastro (role vem do metadata; nunca admin).
+`curriculos` (privado). **Avisos de candidaturas** (fim do arquivo): colunas `profiles.email_avisos` (padrão true) e
+`ultimo_aviso_em` (só o banco grava), `jobs.candidates_seen_at`, `companies.avisado_ate`, `applications.aviso_status` e
+`aviso_interview_at` (o site não altera — gatilho `applications_aviso_guard`); funções `company_new_candidates()` e
+`mark_candidates_seen(jid)` (site), `avisos_lista`/`avisos_tem_pendentes` (internas), `avisos_pendentes(token)` e
+`avisos_enviado(token, msg)` (Edge Function; senha em `avisos_config`, tabela sem acesso pelo site); job `pg_cron`
+`buscaqui-avisos` a cada 10 min chama a função por `pg_net` só se houver pendência. Gatilho `handle_new_user` cria o profile no cadastro (role vem do metadata; nunca admin).
 Algumas funções são redefinidas mais abaixo no arquivo (`protect_profile_flags`, `company_can_publish`,
 `professionals_check_plan`, `jobs_check_plan`, `jobs_protect`, `companies_guard`, `handle_new_user`, `plan_price`,
 `subscriptions_guard`, `active_plan`, `featured_users`, `confirm_subscription`) e a política `jobs_select`. Restrições
@@ -212,7 +220,7 @@ vazia (o gatilho `protect_profile_flags` apaga); o site lê o CPF de `user_docs`
 ## 7. Testes (pasta `tools/testes/`, detalhes no `README.md` dela)
 Nenhum teste usa o Supabase de verdade nem a internet. Rode na raiz do repositório:
 - **Sintaxe JS:** `for f in js/*.js js/views/*.js; do node --check "$f"; done`
-- **Telas:** `node tools/testes/telas.js /tmp/prints` — Playwright abre 59 telas (celular e computador, todos os
+- **Telas:** `node tools/testes/telas.js /tmp/prints` — Playwright abre 62 telas (celular e computador, todos os
   perfis e o admin) com o `supabase-falso.js` (dados fictícios), salva prints e falha se houver erro de JavaScript.
   Olhe os prints principais antes de mostrar a prévia ao Rafael. Tela nova → acrescente em `TELAS`.
 - **Banco:** `bash tools/testes/banco/testar-banco.sh` — Postgres 16 temporário com `stubs.sql` (imita `auth` e
@@ -220,6 +228,8 @@ Nenhum teste usa o Supabase de verdade nem a internet. Rode na raiz do repositó
   (mais de 30 regras). Regra nova → acrescente um teste.
 - **App instalável:** `node tools/testes/app-instalavel.js` — servidor local, confere service worker, manifest, se o
   Chrome considera o site instalável e o aviso "Sem internet". Rode quando mexer em `sw.js`, manifest ou ícones.
+- **E-mails de avisos:** `node tools/testes/emails-avisos.js [pasta]` — textos dos e-mails (empresa sem dados do
+  candidato, recusado gentil, HTML escapado) e a Edge Function com banco e Gmail falsos; com a pasta, salva prévias.
 - **PDF do currículo:** não está automatizado. Para testar: baixar `html2pdf.js@0.10.1` (`npm pack`), servir no
   lugar do cdnjs, clicar em "Baixar PDF" pelo Playwright e converter as páginas com `pdftoppm`.
 - O ambiente do Claude **não acessa** o site real, o Supabase real nem a BrasilAPI (o proxy bloqueia). Quem testa
@@ -271,22 +281,20 @@ usuário. Ficam de propósito: `trial_registry` e `feedbacks` (sem `user_id`). A
    (botão "Dar plano" do Admin, sem programar), post semanal "Empresa parceira" nas redes, ajuda presencial para
    publicar a 1ª vaga e logo na apresentação; em troca, publicam ao menos 1 vaga e autorizam logo + depoimento.
 
-7. **Notificações de candidaturas** (aprovada em 10/11/2026, **implementar depois**; decisões do Rafael):
-   - **Aviso no site** para a empresa: número de candidatos novos no menu (Minhas vagas) e no painel; zera quando ela
-     abre a lista de candidatos da vaga.
-   - **E-mail para a empresa**: no máximo **1 por empresa a cada hora**, agrupado ("2 candidatos novos na vaga X"),
-     **sem dados do candidato** (só nome da vaga, quantidade e botão para o site).
-   - **E-mail para o candidato** quando a empresa muda o status da candidatura (ex.: chamado para entrevista),
-     também agrupado e sem detalhes sensíveis. Decidir com o Rafael o texto para "recusado".
-   - Opção **"Receber e-mails de avisos"** em Minha conta (ligada por padrão; dá para desligar).
-   - Envio pelo Gmail `buscaqui.arcos@gmail.com` (grátis, ~500/dia, junto com os e-mails de login). Como fazer:
-     `pg_cron` a cada poucos minutos + `pg_net` chamando uma **Edge Function** que envia por SMTP
-     (`smtp.gmail.com:465`); a **senha de app** do Gmail fica como segredo da Edge Function (o Rafael cola no painel
-     do Supabase; **nunca** pela conversa nem no repositório). Colunas de controle (ex.: quando cada candidatura/status
-     já foi avisado) e preferência no perfil; tudo testado no banco local (o ambiente do Claude não envia e-mail real).
-   - Atualizar a **Política de privacidade** (envio de e-mails pelo Google/Gmail e como desligar) e `TERMOS_VERSAO`.
-   - Fora por enquanto: notificação no celular (o PWA já existe; decisão do Rafael em 13/12/2026: fazer **depois** das
-     notificações de candidaturas por e-mail/site) e WhatsApp automático (API paga).
+7. ~~Notificações de candidaturas~~ **FEITO em 13/12/2026 (PR #33)** — decisões do Rafael:
+   - **Aviso no site** para a empresa: número de candidatos novos em Minhas vagas (menu) e aviso no painel; zera ao
+     abrir a lista de candidatos da vaga (`mark_candidates_seen`), que marca "Novo" nos que chegaram depois.
+   - **E-mail para a empresa**: no máximo **1 por pessoa a cada hora**, agrupado, **sem dados do candidato** (só nome
+     da vaga e quantidade); não conta candidatos que ela já viu no site.
+   - **E-mail para o candidato** em **todas** as mudanças: em análise, entrevista (com data), aprovado e não
+     selecionado. Texto do recusado: "Desta vez a empresa seguiu com outros candidatos. Não desanime: novas vagas
+     aparecem no BuscAqui toda semana." + botão **Ver vagas**.
+   - **"Receber e-mails de avisos"** em Minha conta (ligada por padrão).
+   - Envio pelo Gmail `buscaqui.arcos@gmail.com` (SMTP 465; senha de app como segredo `GMAIL_SENHA_APP` da Edge
+     Function — o Rafael cola no painel, **nunca** pela conversa nem no repositório).
+   - Na 1ª vez que o `setup.sql` roda, candidaturas antigas ficam marcadas como já avisadas (não dispara e-mail velho).
+   - Fora por enquanto: notificação no celular (decisão do Rafael: depois) e WhatsApp automático (API paga).
+   - **Próximo lembrete importante: Play Store (ideia 5, parte 2)** — o Rafael disse que é muito importante.
 
 Também conversadas e **fora por enquanto**: chat, notificações no celular/WhatsApp (ver ideia 7), avaliações, login com Google, vídeo de apresentação,
 IA, cursos. Currículo em PDF **continua grátis** (decisão: rodapé de propaganda em vez de cobrar R$ 6,90).

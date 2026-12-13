@@ -1,8 +1,8 @@
-import { sb } from '../supabase.js?v=202612131238';
-import { state, loadUserData, activePlan } from '../store.js?v=202612131238';
-import { ICON, esc, avatar, toast, errMsg, setBusy, formData, maskPhone, uploadFile, modal, CONTATO_EMAIL } from '../ui.js?v=202612131238';
-import { logout } from '../app.js?v=202612131238';
-import { isInstalled, canPrompt, install } from '../pwa.js?v=202612131238';
+import { sb } from '../supabase.js?v=202612131312';
+import { state, loadUserData, activePlan } from '../store.js?v=202612131312';
+import { ICON, esc, avatar, toast, errMsg, setBusy, formData, maskPhone, uploadFile, modal, CONTATO_EMAIL } from '../ui.js?v=202612131312';
+import { logout } from '../app.js?v=202612131312';
+import { isInstalled, canPrompt, install } from '../pwa.js?v=202612131312';
 
 const ROLE_LABEL = { candidato: 'Candidato', empresa: 'Empresa', profissional: 'Profissional autônomo' };
 
@@ -35,6 +35,14 @@ export function profile(el, _p, { refreshShell }) {
         <button type="button" class="btn btn-secondary btn-sm" id="app-install">${canPrompt() ? 'Instalar o app' : 'Como instalar'}</button>
       </section>`}
 
+      ${p.is_admin ? '' : `<section class="card notify-card">
+        <h2>${ICON.mail} Avisos por e-mail</h2>
+        <label class="check"><input type="checkbox" id="email-avisos" ${p.email_avisos === false ? '' : 'checked'}>
+          <span><b>Receber e-mails de avisos</b><br><span class="muted small">${p.role === 'empresa'
+            ? 'Quando chegarem candidatos novos nas suas vagas. No máximo 1 e-mail por hora, só com o nome da vaga e a quantidade.'
+            : 'Quando uma empresa mudar a sua candidatura: currículo em análise, entrevista marcada, aprovado ou não selecionado.'}</span></span></label>
+      </section>`}
+
       <form id="fp" class="card">
         <h2>Trocar senha</h2>
         <label>Nova senha<input name="p1" type="password" minlength="6" autocomplete="new-password"></label>
@@ -60,6 +68,13 @@ export function profile(el, _p, { refreshShell }) {
   el.querySelector('#out').onclick = logout;
   el.querySelector('#app-install')?.addEventListener('click', install);
   el.querySelector('#del-account')?.addEventListener('click', () => deleteAccount(p));
+  el.querySelector('#email-avisos')?.addEventListener('change', async (e) => {
+    const on = e.target.checked;
+    const { error } = await sb.from('profiles').update({ email_avisos: on }).eq('id', state.user.id);
+    if (error) { e.target.checked = !on; return toast(errMsg(error), 'err'); }
+    state.profile.email_avisos = on;
+    toast(on ? 'Pronto! Você vai receber os avisos por e-mail.' : 'Pronto! Você não vai mais receber avisos por e-mail.');
+  });
   el.querySelector('#photo').onchange = async (e) => {
     const file = e.target.files[0]; if (!file) return;
     try {

@@ -1,13 +1,13 @@
-import { sb } from '../supabase.js?v=202612131238';
-import { state, loadUserData, activePlan, pendingSub, pendingJobOrder, packageCredits, trialDaysLeft, companyActive, jobLive, promoActive, promoLastDay, trialStarts } from '../store.js?v=202612131238';
+import { sb } from '../supabase.js?v=202612131312';
+import { state, loadUserData, activePlan, pendingSub, pendingJobOrder, packageCredits, trialDaysLeft, companyActive, jobLive, promoActive, promoLastDay, trialStarts, loadNewCandidates } from '../store.js?v=202612131312';
 import {
   ICON, esc, nl2br, avatar, options, empty, toast, modal, confirmBox, errMsg, setBusy, formData,
   maskPhone, maskCNPJ, waLink, dateBR, salaryRange, badgeStatus, uploadFile, STATUS_CANDIDATURA,
   CATEGORIAS_VAGA, MODALIDADES, CATEGORIAS_EMPRESA, PLANOS, validCNPJ, checkCNPJ, isArcos, LIMITE_SERVICOS,
   moneyCents, pixBoxHtml, wirePixCopy, pixCode, newId, PLANOS_MENSAIS,
-} from '../ui.js?v=202612131238';
-import { jobCard, wireJobButtons, resumeHtml } from './candidato.js?v=202612131238';
-import { visibleServices } from './servicos.js?v=202612131238';
+} from '../ui.js?v=202612131312';
+import { jobCard, wireJobButtons, resumeHtml } from './candidato.js?v=202612131312';
+import { visibleServices } from './servicos.js?v=202612131312';
 
 async function myJobsWithCounts() {
   const { data: jobs, error } = await sb.from('jobs').select('*')
@@ -16,21 +16,26 @@ async function myJobsWithCounts() {
   const ids = (jobs || []).map((j) => j.id);
   let apps = [];
   if (ids.length) {
-    const r = await sb.from('applications').select('id, job_id, status').in('job_id', ids);
+    const [r] = await Promise.all([
+      sb.from('applications').select('id, job_id, status').in('job_id', ids),
+      loadNewCandidates(),
+    ]);
     apps = r.data || [];
   }
   return (jobs || []).map((j) => {
     const a = apps.filter((x) => x.job_id === j.id);
-    return { ...j, total: a.length, novos: a.filter((x) => x.status === 'enviada').length, entrevistas: a.filter((x) => x.status === 'entrevista').length };
+    // novos = chegaram depois da última vez que a empresa abriu a lista de candidatos desta vaga
+    return { ...j, total: a.length, novos: state.novosCand[j.id] || 0, entrevistas: a.filter((x) => x.status === 'entrevista').length };
   });
 }
 
 // ============================================================
 // PAINEL
 // ============================================================
-export async function dashboard(el, _p, { alive }) {
+export async function dashboard(el, _p, { alive, refreshCounts }) {
   const jobs = await myJobsWithCounts();
   if (!alive()) return;
+  refreshCounts?.();
   const open = jobs.filter(jobLive);
   const sum = (k) => jobs.reduce((s, j) => s + (j[k] || 0), 0);
   const c = state.company;
@@ -39,7 +44,7 @@ export async function dashboard(el, _p, { alive }) {
       <div class="row">${avatar(c.logo_url, c.name, 52, true)}<div><h1>Olá, ${esc(c.name)}</h1><p class="muted">Resumo das suas vagas</p></div></div>
       <a href="#/vaga-form" class="btn btn-primary">${ICON.plus} Publicar vaga</a>
     </div>
-    ${promoBanner()}${planBanner(jobs)}
+    ${newCandidatesBanner(jobs)}${promoBanner()}${planBanner(jobs)}
     <div class="stats">
       <div class="stat">${ICON.briefcase}<b>${open.length}</b><span>Vagas abertas</span></div>
       <div class="stat">${ICON.eye}<b>${sum('views')}</b><span>Visualizações</span></div>
@@ -65,6 +70,18 @@ export async function dashboard(el, _p, { alive }) {
       <a href="#/divulgar" class="btn btn-secondary">${state.professional ? 'Editar divulgação' : 'Divulgar serviços'}</a>
     </div>
     <a href="#/planos" class="card soon">${ICON.star}<div><b>Planos Básico e Profissional</b><p class="muted small">Mais vagas por mês e sua empresa em destaque. A partir de R$ 29,90/mês.</p></div></a>`;
+}
+
+// Aviso no topo do painel quando chegaram candidatos que a empresa ainda não viu
+function newCandidatesBanner(jobs) {
+  const com = jobs.filter((j) => j.novos);
+  const total = com.reduce((s, j) => s + j.novos, 0);
+  if (!total) return '';
+  const um = com.length === 1 ? com[0] : null;
+  return `<div class="card plan-status new-cands">${ICON.users}<div class="grow">
+      <b>${total === 1 ? '1 candidato novo' : `${total} candidatos novos`}</b>
+      <p class="muted small">${um ? `Na vaga ${esc(um.title)}.` : `Em ${com.length} vagas.`}</p></div>
+    <a href="#/${um ? `candidatos/${um.id}` : 'minhas-vagas'}" class="btn btn-primary btn-sm">Ver candidatos</a></div>`;
 }
 
 // Situação de cada vaga: Encerrada, Aberta, ou Pausada/Vencida (sem plano e fora do prazo grátis/pago)
@@ -135,6 +152,7 @@ function planBanner(jobs = []) {
 // ============================================================
 export async function myJobs(el, _p, ctx) {
   const jobs = await myJobsWithCounts();
+  ctx.refreshCounts?.();
   if (!ctx.alive()) return;
   el.innerHTML = `
     <div class="page-head row-between"><div><h1>Minhas vagas</h1><p class="muted">${jobs.length} vaga(s) publicada(s)</p></div>
@@ -358,6 +376,13 @@ export async function candidates(el, [jobId], ctx) {
   if (!ctx.alive()) return;
   const cv = Object.fromEntries((resumes || []).map((r) => [r.user_id, r]));
   let filter = '';
+  // Abriu a lista: os candidatos desta vaga deixam de ser "novos" (no menu, no painel e no e-mail).
+  // Os que chegaram depois da última visita ganham a marca "Novo" só nesta tela.
+  const seen = await sb.rpc('mark_candidates_seen', { jid: jobId });
+  if (!ctx.alive()) return;
+  const lastSeen = seen.error ? null : seen.data;
+  const isNew = (a) => !seen.error && (!lastSeen || new Date(a.created_at) > new Date(lastSeen));
+  if (!seen.error && state.novosCand[jobId]) { delete state.novosCand[jobId]; ctx.refreshCounts?.(); }
 
   const draw = () => {
     const list = (apps || []).filter((a) => !filter || a.status === filter);
@@ -378,7 +403,7 @@ export async function candidates(el, [jobId], ctx) {
               <p class="small">${p.phone ? `${ICON.phone} ${esc(p.phone)} ` : ''} ${p.email ? `· ${esc(p.email)}` : ''}</p>
               ${a.status === 'entrevista' && a.interview_at ? `<p class="interview">${ICON.calendar} Entrevista: <b>${dateBR(a.interview_at, true)}</b>${a.interview_note ? ` — ${esc(a.interview_note)}` : ''}</p>` : ''}
             </div>
-            <div>${badgeStatus(a.status)}<p class="muted small">${dateBR(a.created_at)}</p></div>
+            <div>${isNew(a) ? '<span class="badge b-yellow new-tag">Novo</span> ' : ''}${badgeStatus(a.status)}<p class="muted small">${dateBR(a.created_at)}</p></div>
           </div>
           <div class="cand-actions">
             <button class="btn btn-ghost btn-sm" data-cv="${a.id}">${ICON.file} Ver currículo</button>

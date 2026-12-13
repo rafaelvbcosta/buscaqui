@@ -1,6 +1,6 @@
 # BuscAqui — status do projeto
 
-> Atualizado em **13/12/2026**. Base: branch `main` (PR #31) + PR #32 (app instalável / PWA).
+> Atualizado em **13/12/2026**. Base: branch `main` (PR #32, app instalável) + PR #33 (notificações de candidaturas).
 > Regras, arquitetura e como testar estão em **`CLAUDE.md`**.
 > Legenda: ✅ confirmado no código · 🧪 testado pelo Rafael no site real · ⚠️ não confirmado (ver seção 9).
 
@@ -31,9 +31,21 @@
 | Sugestões | `#/sugestao` (menu lateral + quadro em Minha conta), `#/admin/sugestoes` com filtros, anotação e WhatsApp | ✅ 🧪 |
 | Privacidade (LGPD) | CPF protegido (`user_docs`), páginas `#/privacidade` e `#/termos`, aceite gravado no cadastro, Excluir minha conta | ✅ 🧪 |
 | App instalável (PWA) | `manifest.webmanifest` (ícone e cores do site), service worker `sw.js` (busca sempre na internet primeiro; sem internet mostra "Sem internet"), botão **Instalar o app** no Android/Chrome, tela **Como instalar** (`#/instalar`, passo a passo ilustrado para Android, iPhone e computador), convite discreto no celular com **Agora não** (some por 14 dias), quadro em Minha conta e links no rodapé/menu lateral | ✅ (PR #32) |
+| Notificações de candidaturas | Número de **candidatos novos** em "Minhas vagas" (menu) e aviso no painel, zera ao abrir a lista da vaga (marca "Novo" em cada candidato novo); **e-mail para a empresa** (máx. 1 por hora, agrupado, só nome da vaga e quantidade); **e-mail para o candidato** quando a candidatura muda (em análise, entrevista, aprovado, não selecionado — texto gentil + "Ver vagas"); opção **Receber e-mails de avisos** em Minha conta (ligada por padrão). Envio: `pg_cron` a cada 10 min → Edge Function `avisos` → Gmail `buscaqui.arcos@gmail.com` | ✅ (PR #33; e-mail real depende da configuração da seção 3) |
 | Cache | `?v=` em todos os arquivos (`tools/versao.py`) | ✅ |
 
 ## 3. Em desenvolvimento
+**Notificações de candidaturas** (PR #33, mexe no banco). Para os e-mails saírem de verdade, o Rafael faz no Supabase,
+**um passo de cada vez com o Claude**:
+1. Rodar o `supabase/setup.sql` da branch no SQL Editor **antes do merge** (cria colunas, funções, liga `pg_cron` e
+   `pg_net` e agenda o job `buscaqui-avisos` a cada 10 minutos).
+2. Criar uma **senha de app** do Google na conta `buscaqui.arcos@gmail.com` e colar como segredo
+   **`GMAIL_SENHA_APP`** em Edge Functions › Secrets (**nunca** pela conversa nem no repositório).
+3. Publicar a Edge Function `avisos` (`supabase/functions/avisos/`) com **Verify JWT desligado** (quem protege é a
+   senha interna `avisos_config.token`, que só o banco conhece).
+4. Testar com contas novas (`rafaelvbcosta+testeN@gmail.com`) e apagar depois.
+Sem os passos 2 e 3 o site funciona normalmente (contadores e opção em Minha conta); só os e-mails não saem.
+
 **Novos modelos de cobrança para empresas** (aprovado pelo Rafael em 07/11/2026, em etapas). Motivo: em cidade
 pequena, muitas empresas contratam pouco e o plano mensal assusta.
 1. ✅ **Promoção de lançamento** (PR #23, mexe no banco; no ar, ainda sem data): data escolhida pelo admin; vagas grátis para todas as
@@ -94,9 +106,8 @@ teste de 30 dias **depois da promoção**. Isso é feito **no dia do lançamento
       enviar por **Resend** (grátis, 3.000/mês) de `noreply@buscaquiarcos.com.br`, com **SPF, DKIM e DMARC** no
       Registro.br, e o link do botão apontando para o próprio site. Também simplifica as notificações. Por enquanto:
       textos novos dos e-mails (`supabase/emails/`) e aviso "olhe no Spam" nas telas (PR #28).
-- [ ] **Notificações de candidaturas** (aprovado em 10/11/2026, para fazer depois): aviso no site + e-mail para a
-      empresa (máx. 1 por hora, agrupado) + e-mail para o candidato quando o status muda; opção de desligar.
-      Detalhes e decisões no `CLAUDE.md`, seção 9, item 7. Recomendado fazer **antes do lançamento**.
+- [x] **Notificações de candidaturas**: feitas no PR #33 (aviso no site + e-mails). Falta só a configuração do
+      Gmail e da Edge Function no Supabase (seção 3) e o teste no site real.
 - [ ] Empresas fundadoras: ideia aprovada em 07/11/2026, mas o Rafael pediu para **não implementar ainda** (detalhes
       no `CLAUDE.md`, seção 9, item 6). Lembrar.
 - [ ] Marketing: preencher sobrenome, WhatsApp e e-mail no último slide da apresentação; confirmar a oferta de
@@ -116,6 +127,7 @@ teste de 30 dias **depois da promoção**. Isso é feito **no dia do lançamento
 | 6 | Filtros salvos antigos no navegador podem conter `mod` (modalidade, removida); é ignorado | `js/views/candidato.js` | Nenhuma |
 | 7 | Ícone do app de 512 px foi ampliado do `icone.png` (192 px): fica um pouco menos nítido na tela de abertura do Android. Se houver o arquivo original da logo em alta resolução, trocar `assets/app-*.png` e `apple-touch-icon.png` | `assets/` | Baixa |
 | 8 | No iPhone, o app instalado tem login separado do Safari (pede e-mail e senha na primeira vez; a tela "Como instalar" avisa). Links de e-mail (confirmar cadastro, nova senha) abrem no navegador, não no app | iOS | Nenhuma (limite do iPhone) |
+| 9 | E-mails de avisos: saem a cada 10 minutos (não na hora) e no máximo 1 por hora por pessoa; se a candidatura mudar várias vezes nesse tempo, vai só a situação mais recente. Podem cair no Spam (remetente Gmail; ver checklist "E-mails com o domínio do site"). Limite do Gmail ~500 e-mails/dia somando os de login | `supabase/functions/avisos`, `setup.sql` | Baixa |
 
 Nenhum bug de funcionamento foi relatado pelo Rafael em aberto.
 Corrigidos: PR #18 — CPF do autônomo podia ser lido por empresas que recebiam a candidatura dele (falha de
@@ -195,6 +207,7 @@ Criados em 02-03/11/2026 como artifacts no claude.ai (privados; o Rafael compart
 | #29 | 14/11 | Correções da bateria de testes do Rafael (partes 1–8): foto do PDF sem distorção; status real da candidatura no cartão e no detalhe da vaga (antes: sempre "Candidatado"); mensagens do login em português (senha igual à anterior etc.); pedido de serviço só com Bairro; autônomo sem campo Cidade, valor com R$ fixo + observação e, sem perfil, vai direto completar o perfil; atalho "Divulgar os serviços da minha empresa" em Serviços e em Empresa; "ativa até" em todas as vagas (no lugar de "no ar até"); contador de vagas do Básico (X de 5); Play Store nos lembretes | Não |
 | #30 | 21/11 | "Despertador" do Supabase: GitHub Actions faz uma leitura pública no banco a cada 3 dias para o plano grátis não pausar (pausou em 21/11 por 7 dias sem uso) | Não |
 | #31 | 26/11 | Despertador do Supabase passa de 1 leitura a cada 3 dias para 4 vezes por dia (3 leituras cada): o projeto pausou de novo em 25/11 | Não |
+| #33 | 13/12 | Notificações de candidaturas (ideia 7): colunas de controle (`profiles.email_avisos`, `ultimo_aviso_em`, `jobs.candidates_seen_at`, `companies.avisado_ate`, `applications.aviso_status`/`aviso_interview_at`, antigas marcadas como já avisadas), funções `company_new_candidates`, `mark_candidates_seen`, `avisos_pendentes`/`avisos_enviado` (com senha interna em `avisos_config`), job `pg_cron` a cada 10 min, Edge Function `supabase/functions/avisos` (Gmail); número de candidatos novos no menu, aviso no painel e marca "Novo"; "Receber e-mails de avisos" em Minha conta; Política de privacidade (itens 3 e 5) e `TERMOS_VERSAO` 2026-12-13; campo de arquivo de "Trocar foto"/"Enviar logo" não aparece mais no computador; teste `tools/testes/emails-avisos.js` | **Sim** |
 | #32 | 13/12 | App instalável (PWA, ideia 5 parte 1): manifest, ícones do app (512, "maskable" e do iPhone com fundo branco), service worker com aviso "Sem internet", botão "Instalar o app", tela "Como instalar" (`#/instalar`), convite com "Agora não" por 14 dias, quadro em Minha conta; frase sobre o app na Política de privacidade (item 9); teste `tools/testes/app-instalavel.js` | Não |
 
 ## 11. Próximas etapas sugeridas
@@ -203,5 +216,6 @@ Criados em 02-03/11/2026 como artifacts no claude.ai (privados; o Rafael compart
 2. Corrigir os bugs da seção 5 que o Rafael quiser.
 3. Cadastrar as 15–20 empresas fundadoras antes de divulgar (ver estratégia).
 4. Ideias aprovadas (em ordem sugerida): ~~PWA "instalar app"~~ (feito, PR #32) → relatórios do Profissional →
-   estatísticas do autônomo → pagamento automático → Play Store (TWA, aproveita o PWA). Notificações no celular:
-   depois das notificações de candidaturas (ideia 7).
+   estatísticas do autônomo → pagamento automático → **Play Store (TWA, aproveita o PWA — o Rafael disse em
+   13/12/2026 que é muito importante: não deixar esquecer)**. Notificações de candidaturas: feitas (PR #33).
+   Notificações no celular: ficam para depois.

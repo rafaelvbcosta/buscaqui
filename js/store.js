@@ -1,4 +1,4 @@
-import { sb } from './supabase.js?v=202612131238';
+import { sb } from './supabase.js?v=202612131312';
 
 export const state = {
   session: null,
@@ -12,12 +12,13 @@ export const state = {
   appStatus: {}, // job_id -> status da candidatura (enviada, entrevista, aprovada...)
   subs: [],
   promoAte: '', // último dia da promoção de lançamento (AAAA-MM-DD) ou ''
+  novosCand: {}, // empresa: job_id -> candidatos que ela ainda não viu (zera ao abrir a lista da vaga)
 };
 
 export function clearState() {
   Object.assign(state, {
     session: null, user: null, profile: null, company: null,
-    professional: null, resume: null, favorites: new Set(), applied: new Set(), appStatus: {}, subs: [], promoAte: '',
+    professional: null, resume: null, favorites: new Set(), applied: new Set(), appStatus: {}, subs: [], promoAte: '', novosCand: {},
   });
 }
 
@@ -53,6 +54,16 @@ export async function loadUserData() {
   }
   if (p.error) console.error(p.error);
 }
+
+// Empresa: candidatos novos por vaga (os que chegaram depois da última vez que ela abriu a lista da vaga)
+export async function loadNewCandidates() {
+  if (!state.company) { state.novosCand = {}; return 0; }
+  const { data, error } = await sb.rpc('company_new_candidates');
+  if (error) { console.error(error); return totalNewCandidates(); }
+  state.novosCand = Object.fromEntries((data || []).map((x) => [x.job_id, x.novos]));
+  return totalNewCandidates();
+}
+export const totalNewCandidates = () => Object.values(state.novosCand || {}).reduce((s, n) => s + (n || 0), 0);
 
 export function role() {
   return state.profile?.role || state.user?.user_metadata?.role || 'candidato';
