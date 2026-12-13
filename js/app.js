@@ -1,17 +1,17 @@
-import { sb, configured, recoveryFromUrl } from './supabase.js?v=202612131234';
-import { state, clearState, loadUserData, role, homeFor, isAdmin } from './store.js?v=202612131234';
-import { ICON, esc, avatar, loading } from './ui.js?v=202612131234';
-import * as auth from './views/auth.js?v=202612131234';
-import * as cand from './views/candidato.js?v=202612131234';
-import * as serv from './views/servicos.js?v=202612131234';
-import * as emp from './views/empresa.js?v=202612131234';
-import * as perfil from './views/perfil.js?v=202612131234';
-import * as planos from './views/planos.js?v=202612131234';
-import * as admin from './views/admin.js?v=202612131234';
-import * as sugestoes from './views/sugestoes.js?v=202612131234';
-import * as legal from './views/legal.js?v=202612131234';
-import { instalar } from './views/instalar.js?v=202612131234';
-import { startPwa } from './pwa.js?v=202612131234';
+import { sb, configured, recoveryFromUrl } from './supabase.js?v=202612131238';
+import { state, clearState, loadUserData, role, homeFor, isAdmin } from './store.js?v=202612131238';
+import { ICON, esc, avatar, loading } from './ui.js?v=202612131238';
+import * as auth from './views/auth.js?v=202612131238';
+import * as cand from './views/candidato.js?v=202612131238';
+import * as serv from './views/servicos.js?v=202612131238';
+import * as emp from './views/empresa.js?v=202612131238';
+import * as perfil from './views/perfil.js?v=202612131238';
+import * as planos from './views/planos.js?v=202612131238';
+import * as admin from './views/admin.js?v=202612131238';
+import * as sugestoes from './views/sugestoes.js?v=202612131238';
+import * as legal from './views/legal.js?v=202612131238';
+import { instalar } from './views/instalar.js?v=202612131238';
+import { startPwa } from './pwa.js?v=202612131238';
 
 // ---------------------------------------------------------------
 // Rotas (endereços das telas)

@@ -549,9 +549,9 @@ a.badge:hover { text-decoration: none; filter: brightness(.97); }
 .mk-sheet-head img, .mk-addrow img { width: 20px; height: 20px; }
 .mk-sheet-head small, .mk-addrow small { display: block; color: #777; }
 .mk-row { display: flex; justify-content: space-between; align-items: center; background: #fff; border-radius: 6px; padding: 5px 6px; font-weight: 600; }
-.mk-nav { display: flex; justify-content: space-between; align-items: center; gap: 3px; padding: 14px 6px 7px; border-bottom: 1px solid #e5e5e5; background: #f7f7f9; }
+.mk-nav { display: flex; justify-content: space-between; align-items: center; gap: 2px; padding: 14px 4px 7px; border-bottom: 1px solid #e5e5e5; background: #f7f7f9; font-size: 6.5px; }
 .mk-nav span { padding: 1px 2px; }
-.mk-nav b { font-size: 6.5px; white-space: nowrap; }
+.mk-nav b { font-size: 6px; white-space: nowrap; }
 .mk-blue { color: #1a73e8; font-weight: 600; }
 .mk-addrow { display: flex; gap: 6px; align-items: center; padding: 9px 7px; }
 .mk-addrow > div { min-width: 0; }

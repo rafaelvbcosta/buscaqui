@@ -3,7 +3,7 @@
 // e convite discreto para quem ainda não instalou ("Agora não" esconde por 14 dias).
 // A tela com o passo a passo fica em views/instalar.js (#/instalar).
 // ============================================================
-import { ICON, toast } from './ui.js?v=202612131234';
+import { ICON, toast } from './ui.js?v=202612131238';
 
 const DIAS_CONVITE = 14;
 const K_CONVITE = 'buscaqui_convite_app_ate'; // até quando o convite fica escondido (data em ms)
