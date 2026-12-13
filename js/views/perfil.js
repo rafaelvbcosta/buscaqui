@@ -1,7 +1,8 @@
-import { sb } from '../supabase.js?v=202611142102';
-import { state, loadUserData, activePlan } from '../store.js?v=202611142102';
-import { ICON, esc, avatar, toast, errMsg, setBusy, formData, maskPhone, uploadFile, modal, CONTATO_EMAIL } from '../ui.js?v=202611142102';
-import { logout } from '../app.js?v=202611142102';
+import { sb } from '../supabase.js?v=202612131234';
+import { state, loadUserData, activePlan } from '../store.js?v=202612131234';
+import { ICON, esc, avatar, toast, errMsg, setBusy, formData, maskPhone, uploadFile, modal, CONTATO_EMAIL } from '../ui.js?v=202612131234';
+import { logout } from '../app.js?v=202612131234';
+import { isInstalled, canPrompt, install } from '../pwa.js?v=202612131234';
 
 const ROLE_LABEL = { candidato: 'Candidato', empresa: 'Empresa', profissional: 'Profissional autônomo' };
 
@@ -28,6 +29,12 @@ export function profile(el, _p, { refreshShell }) {
         <div><h3>${ICON.chat} Tem uma ideia ou encontrou um problema?</h3><p class="muted">Envie sua sugestão para a equipe do BuscAqui.</p></div>
         <span class="btn btn-secondary">Enviar sugestão</span></a>`}
 
+      ${isInstalled() ? '' : `<section class="card install-card">
+        <img src="assets/icone.png" alt="" width="48" height="48">
+        <div><h3>Instale o app BuscAqui</h3><p class="muted small">Abra direto da tela inicial do celular, como um aplicativo. É grátis.</p></div>
+        <button type="button" class="btn btn-secondary btn-sm" id="app-install">${canPrompt() ? 'Instalar o app' : 'Como instalar'}</button>
+      </section>`}
+
       <form id="fp" class="card">
         <h2>Trocar senha</h2>
         <label>Nova senha<input name="p1" type="password" minlength="6" autocomplete="new-password"></label>
@@ -51,6 +58,7 @@ export function profile(el, _p, { refreshShell }) {
     </div>`;
   maskPhone(el.querySelector('[name=phone]'));
   el.querySelector('#out').onclick = logout;
+  el.querySelector('#app-install')?.addEventListener('click', install);
   el.querySelector('#del-account')?.addEventListener('click', () => deleteAccount(p));
   el.querySelector('#photo').onchange = async (e) => {
     const file = e.target.files[0]; if (!file) return;

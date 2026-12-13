@@ -1,7 +1,7 @@
-import { sb } from '../supabase.js?v=202611142102';
-import { state, homeFor } from '../store.js?v=202611142102';
-import { ICON, esc, toast, errMsg, setBusy, formData, maskPhone, TERMOS_VERSAO } from '../ui.js?v=202611142102';
-import { afterLogin } from '../app.js?v=202611142102';
+import { sb } from '../supabase.js?v=202612131234';
+import { state, homeFor } from '../store.js?v=202612131234';
+import { ICON, esc, toast, errMsg, setBusy, formData, maskPhone, TERMOS_VERSAO } from '../ui.js?v=202612131234';
+import { afterLogin } from '../app.js?v=202612131234';
 
 // ---------------- Tela inicial ----------------
 export function landing(el) {
@@ -24,7 +24,7 @@ export function landing(el) {
       </div>
     </section>
     <footer class="public-foot">BuscAqui · Feito para Arcos - MG · Encontre. Conecte. Trabalhe.
-      <span class="foot-links"><a href="#/privacidade">Política de privacidade</a> · <a href="#/termos">Termos de uso</a></span></footer>`;
+      <span class="foot-links"><a href="#/privacidade">Política de privacidade</a> · <a href="#/termos">Termos de uso</a> · <a href="#/instalar">Instalar o app</a></span></footer>`;
 }
 
 // ---------------- Entrar ----------------

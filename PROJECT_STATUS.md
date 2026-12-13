@@ -1,6 +1,6 @@
 # BuscAqui — status do projeto
 
-> Atualizado em **07/11/2026**. Base: branch `main` (PR #30) + PR #31 (despertador 4x por dia).
+> Atualizado em **13/12/2026**. Base: branch `main` (PR #31) + PR #32 (app instalável / PWA).
 > Regras, arquitetura e como testar estão em **`CLAUDE.md`**.
 > Legenda: ✅ confirmado no código · 🧪 testado pelo Rafael no site real · ⚠️ não confirmado (ver seção 9).
 
@@ -30,6 +30,7 @@
 | Admin | Visão geral, usuários (busca, duplicados por telefone, documento, verificar CNPJ, dar plano, bloquear), pagamentos, moderação, configurações (chave Pix cadastrada) | ✅ 🧪 |
 | Sugestões | `#/sugestao` (menu lateral + quadro em Minha conta), `#/admin/sugestoes` com filtros, anotação e WhatsApp | ✅ 🧪 |
 | Privacidade (LGPD) | CPF protegido (`user_docs`), páginas `#/privacidade` e `#/termos`, aceite gravado no cadastro, Excluir minha conta | ✅ 🧪 |
+| App instalável (PWA) | `manifest.webmanifest` (ícone e cores do site), service worker `sw.js` (busca sempre na internet primeiro; sem internet mostra "Sem internet"), botão **Instalar o app** no Android/Chrome, tela **Como instalar** (`#/instalar`, passo a passo ilustrado para Android, iPhone e computador), convite discreto no celular com **Agora não** (some por 14 dias), quadro em Minha conta e links no rodapé/menu lateral | ✅ (PR #32) |
 | Cache | `?v=` em todos os arquivos (`tools/versao.py`) | ✅ |
 
 ## 3. Em desenvolvimento
@@ -113,6 +114,8 @@ teste de 30 dias **depois da promoção**. Isso é feito **no dia do lançamento
 | 4 | Sem aviso antes do plano vencer (o usuário só vê quando vence) | — | Média (ideia futura) |
 | 5 | Datas de plano/teste exibidas na tela usam o relógio do aparelho; o banco é quem decide de verdade | `js/store.js` | Baixa |
 | 6 | Filtros salvos antigos no navegador podem conter `mod` (modalidade, removida); é ignorado | `js/views/candidato.js` | Nenhuma |
+| 7 | Ícone do app de 512 px foi ampliado do `icone.png` (192 px): fica um pouco menos nítido na tela de abertura do Android. Se houver o arquivo original da logo em alta resolução, trocar `assets/app-*.png` e `apple-touch-icon.png` | `assets/` | Baixa |
+| 8 | No iPhone, o app instalado tem login separado do Safari (pede e-mail e senha na primeira vez; a tela "Como instalar" avisa). Links de e-mail (confirmar cadastro, nova senha) abrem no navegador, não no app | iOS | Nenhuma (limite do iPhone) |
 
 Nenhum bug de funcionamento foi relatado pelo Rafael em aberto.
 Corrigidos: PR #18 — CPF do autônomo podia ser lido por empresas que recebiam a candidatura dele (falha de
@@ -192,11 +195,13 @@ Criados em 02-03/11/2026 como artifacts no claude.ai (privados; o Rafael compart
 | #29 | 14/11 | Correções da bateria de testes do Rafael (partes 1–8): foto do PDF sem distorção; status real da candidatura no cartão e no detalhe da vaga (antes: sempre "Candidatado"); mensagens do login em português (senha igual à anterior etc.); pedido de serviço só com Bairro; autônomo sem campo Cidade, valor com R$ fixo + observação e, sem perfil, vai direto completar o perfil; atalho "Divulgar os serviços da minha empresa" em Serviços e em Empresa; "ativa até" em todas as vagas (no lugar de "no ar até"); contador de vagas do Básico (X de 5); Play Store nos lembretes | Não |
 | #30 | 21/11 | "Despertador" do Supabase: GitHub Actions faz uma leitura pública no banco a cada 3 dias para o plano grátis não pausar (pausou em 21/11 por 7 dias sem uso) | Não |
 | #31 | 26/11 | Despertador do Supabase passa de 1 leitura a cada 3 dias para 4 vezes por dia (3 leituras cada): o projeto pausou de novo em 25/11 | Não |
+| #32 | 13/12 | App instalável (PWA, ideia 5 parte 1): manifest, ícones do app (512, "maskable" e do iPhone com fundo branco), service worker com aviso "Sem internet", botão "Instalar o app", tela "Como instalar" (`#/instalar`), convite com "Agora não" por 14 dias, quadro em Minha conta; frase sobre o app na Política de privacidade (item 9); teste `tools/testes/app-instalavel.js` | Não |
 
 ## 11. Próximas etapas sugeridas
 1. Configurações técnicas do lançamento **feitas** (07/11/2026). Faltam do checklist da seção 4: CNPJ nas páginas,
    revisão jurídica e itens de marketing (o Rafael decidiu lançar sem CNPJ por ora).
 2. Corrigir os bugs da seção 5 que o Rafael quiser.
 3. Cadastrar as 15–20 empresas fundadoras antes de divulgar (ver estratégia).
-4. Ideias aprovadas (em ordem sugerida): PWA "instalar app" → relatórios do Profissional → estatísticas do
-   autônomo → pagamento automático → Play Store.
+4. Ideias aprovadas (em ordem sugerida): ~~PWA "instalar app"~~ (feito, PR #32) → relatórios do Profissional →
+   estatísticas do autônomo → pagamento automático → Play Store (TWA, aproveita o PWA). Notificações no celular:
+   depois das notificações de candidaturas (ideia 7).

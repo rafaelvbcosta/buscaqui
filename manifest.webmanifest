@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "BuscAqui — Vagas e serviços em Arcos",
+  "short_name": "BuscAqui",
+  "description": "Vagas de emprego, profissionais autônomos e empresas de Arcos - MG em um só lugar.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0EAC40",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "assets/icone.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/app-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

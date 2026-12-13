@@ -1,7 +1,8 @@
 # BuscAqui — contexto para o Claude
 
 > Leia também **`PROJECT_STATUS.md`** (o que está pronto, pendências, bugs e próximos passos).
-> Atualizado em 03/11/2026, conferido contra o código da branch `main` (commit `db70b17`, PR #16).
+> Atualizado em 03/11/2026, conferido contra o código da branch `main` (commit `db70b17`, PR #16); app instalável
+> (PWA) acrescentado em 13/12/2026 (PR #32).
 
 ## 1. Objetivo e escopo
 BuscAqui ("Encontre. Conecte. Trabalhe.") é um site responsivo (celular e computador) **exclusivo para Arcos - MG**
@@ -53,7 +54,13 @@ público** (fase de testes; ver pendências em `PROJECT_STATUS.md`).
 ```
 index.html               página única; carrega css/styles.css e js/app.js (com ?v=)
 CNAME, .nojekyll          domínio do GitHub Pages / desliga o Jekyll
-assets/logo.png, icone.png  logo (transparente) e ícone
+assets/logo.png, icone.png  logo (transparente) e ícone (192 px, também ícone do app)
+assets/app-512.png, app-maskable-*.png, apple-touch-icon.png  ícones do app instalado (gerados do icone.png;
+                         "maskable" e iPhone com fundo branco — o iPhone pinta de preto o fundo transparente)
+manifest.webmanifest     nome, cores (#0EAC40) e ícones do app instalável (PWA)
+sw.js                    service worker NA RAIZ (precisa ficar na raiz para valer para o site todo): busca sempre
+                         na internet primeiro, guarda cópia dos arquivos do site, sem internet mostra "Sem internet".
+                         Supabase/CDN/fontes não passam por ele. Mudança importante → troque CACHE ('buscaqui-v1')
 css/styles.css           todo o visual
 js/config.js             SUPABASE_URL e SUPABASE_KEY (publishable). NUNCA a secret/service_role
 js/supabase.js           cria o cliente; `configured` = config preenchida
@@ -78,6 +85,10 @@ js/views/legal.js        Política de privacidade (#/privacidade) e Termos de us
 js/views/planos.js       Planos (empresa e autônomo) + pedido com chave Pix e código
 js/views/admin.js        Admin: visão geral, usuários, pagamentos, moderação, configurações (chave Pix)
 js/views/sugestoes.js    Enviar sugestão (#/sugestao) e lista do admin (#/admin/sugestoes)
+js/pwa.js                app instalável: registra o sw.js, guarda o beforeinstallprompt (install(), canPrompt()),
+                         platform() ios/android/computador, isInstalled(), convite no celular com "Agora não"
+                         (localStorage `buscaqui_convite_app_ate`, 14 dias; `buscaqui_app_instalado` depois de instalar)
+js/views/instalar.js     Como instalar (#/instalar): botão Instalar o app + passo a passo com desenhos em HTML/CSS
 supabase/setup.sql       banco inteiro (tabelas, gatilhos, RLS, buckets, exemplos). REEXECUTÁVEL
 supabase/remover-exemplos.sql  apaga empresas/vagas/profissionais de exemplo (owner_id/user_id nulos)
 supabase/emails/         modelos dos e-mails de login (colar no painel do Supabase)
@@ -86,7 +97,7 @@ tools/versao.py          troca o ?v=AAAAMMDDHHMM de TODOS os imports (cache do n
 ```
 
 **Rotas** (`js/app.js`): públicas `#/`, `#/entrar`, `#/cadastro`; logado ou não (`LEGAL`): `#/privacidade`,
-`#/termos`. Logado: `#/vagas`, `#/vaga/:id`,
+`#/termos`, `#/instalar`. Logado: `#/vagas`, `#/vaga/:id`,
 `#/candidaturas`, `#/curriculo`, `#/previa`, `#/servicos`, `#/profissionais`, `#/profissional/:id`, `#/pedidos`,
 `#/pedido-novo`, `#/meu-servico`, `#/perfil`, `#/nova-senha`, `#/sugestao`, `#/empresa/:id`;
 só empresa: `#/painel`, `#/minhas-vagas`, `#/vaga-form[/:id]`, `#/candidatos/:jobId`, `#/empresa`, `#/divulgar`;
@@ -97,7 +108,9 @@ empresa e autônomo: `#/planos`; só admin: `#/admin`, `#/admin/usuarios`, `#/ad
 Candidaturas, Currículo, Prévia/PDF); empresa (Painel, Minhas vagas, Empresa, Planos, Serviços); profissional
 (Pedidos, Serviços, Meu perfil→`/meu-servico`, Vagas, Candidaturas); admin (Visão geral, Usuários, Pagamentos,
 Moderação, Configurações). Menu lateral (computador) tem ainda "Enviar sugestão" (admin: "Sugestões"), "Minha conta"
-(`#/perfil`), "Sair" e, no pé, links Privacidade · Termos. "Meu perfil" é só o perfil profissional do autônomo.
+(`#/perfil`), "Sair" e, no pé, links Privacidade · Termos · Instalar app. O app instalável não ocupa item de menu:
+convite flutuante no celular (Android/iPhone; não aparece no computador, no app já instalado nem em navegador de
+dentro de outro app), quadro em Minha conta e links no rodapé da página inicial e no menu lateral. "Meu perfil" é só o perfil profissional do autônomo.
 
 **Banco** (`supabase/setup.sql`): tabelas `profiles`, `resumes`, `companies`, `jobs`, `applications`, `favorites`,
 `professionals` (autônomos E divulgação de empresas via `company_id`), `service_requests`, `subscriptions`,
@@ -199,12 +212,14 @@ vazia (o gatilho `protect_profile_flags` apaga); o site lê o CPF de `user_docs`
 ## 7. Testes (pasta `tools/testes/`, detalhes no `README.md` dela)
 Nenhum teste usa o Supabase de verdade nem a internet. Rode na raiz do repositório:
 - **Sintaxe JS:** `for f in js/*.js js/views/*.js; do node --check "$f"; done`
-- **Telas:** `node tools/testes/telas.js /tmp/prints` — Playwright abre 52 telas (celular e computador, todos os
+- **Telas:** `node tools/testes/telas.js /tmp/prints` — Playwright abre 59 telas (celular e computador, todos os
   perfis e o admin) com o `supabase-falso.js` (dados fictícios), salva prints e falha se houver erro de JavaScript.
   Olhe os prints principais antes de mostrar a prévia ao Rafael. Tela nova → acrescente em `TELAS`.
 - **Banco:** `bash tools/testes/banco/testar-banco.sh` — Postgres 16 temporário com `stubs.sql` (imita `auth` e
   `storage`), roda o `setup.sql` da `main` e o atual DUAS vezes (reexecutável) e os testes de `seguranca.sql`
   (mais de 30 regras). Regra nova → acrescente um teste.
+- **App instalável:** `node tools/testes/app-instalavel.js` — servidor local, confere service worker, manifest, se o
+  Chrome considera o site instalável e o aviso "Sem internet". Rode quando mexer em `sw.js`, manifest ou ícones.
 - **PDF do currículo:** não está automatizado. Para testar: baixar `html2pdf.js@0.10.1` (`npm pack`), servir no
   lugar do cdnjs, clicar em "Baixar PDF" pelo Playwright e converter as páginas com `pdftoppm`.
 - O ambiente do Claude **não acessa** o site real, o Supabase real nem a BrasilAPI (o proxy bloqueia). Quem testa
@@ -245,7 +260,7 @@ usuário. Ficam de propósito: `trial_registry` e `feedbacks` (sem `user_id`). A
    Site URL do Supabase = `https://www.buscaquiarcos.com.br/`, Redirect URL extra = endereço antigo).
 4. **Pagamento automático** (Mercado Pago ou similar) no lugar do Pix manual, quando houver muitos clientes.
 5. **Aplicativo Android na Play Store** (03/11/2026): primeiro **PWA** (manifest + service worker + "Instalar app",
-   grátis); depois **TWA** na Play Store (Bubblewrap/PWABuilder), conta Google ~US$ 25 (taxa única), exige página de
+   grátis) — **FEITO em 13/12/2026 (PR #32)**: `#/instalar`, convite com "Agora não", botão no Android; depois **TWA** na Play Store (Bubblewrap/PWABuilder), conta Google ~US$ 25 (taxa única), exige página de
    **política de privacidade** (também útil pela LGPD) e teste fechado para conta pessoal nova (conferir regra
    atual). iPhone (US$ 99/ano) depois. App nativo do zero: não recomendado.
    **13/11/2026:** o Rafael pediu para **avaliar a publicação na Play Store** para facilitar o acesso como "app",
@@ -270,7 +285,8 @@ usuário. Ficam de propósito: `trial_registry` e `feedbacks` (sem `user_id`). A
      do Supabase; **nunca** pela conversa nem no repositório). Colunas de controle (ex.: quando cada candidatura/status
      já foi avisado) e preferência no perfil; tudo testado no banco local (o ambiente do Claude não envia e-mail real).
    - Atualizar a **Política de privacidade** (envio de e-mails pelo Google/Gmail e como desligar) e `TERMOS_VERSAO`.
-   - Fora por enquanto: notificação no celular (depende do PWA, ideia 5) e WhatsApp automático (API paga).
+   - Fora por enquanto: notificação no celular (o PWA já existe; decisão do Rafael em 13/12/2026: fazer **depois** das
+     notificações de candidaturas por e-mail/site) e WhatsApp automático (API paga).
 
 Também conversadas e **fora por enquanto**: chat, notificações no celular/WhatsApp (ver ideia 7), avaliações, login com Google, vídeo de apresentação,
 IA, cursos. Currículo em PDF **continua grátis** (decisão: rodapé de propaganda em vez de cobrar R$ 6,90).
