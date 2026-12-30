@@ -285,7 +285,7 @@ function priceShort(texto) {
   if (!l.length) return esc('Valor a combinar');
   return esc(l[0]) + (l.length > 1 ? ` <small class="muted">+${l.length - 1} ${l.length === 2 ? 'valor' : 'valores'}</small>` : '');
 }
-const OBS_VALOR = ['por diária', 'por hora', 'por serviço', 'a partir deste valor', 'a combinar', 'orçamento grátis'];
+const OBS_VALOR = ['por diária', 'por hora', 'por visita', 'por serviço', 'a partir deste valor', 'a combinar', 'orçamento grátis'];
 const SEP = ' · ';
 function centsBR(digitos) {
   const n = Number(String(digitos).replace(/\D/g, '')) / 100;
