@@ -30,7 +30,7 @@ público** (fase de testes; ver pendências em `PROJECT_STATUS.md`).
   o teste correspondente.
 - Ele prefere **não criar expectativa** nos clientes: nada de avisos "em breve" no site.
 - **Antes do lançamento oficial**, lembre o Rafael do checklist da seção 4 do `PROJECT_STATUS.md` (o que ainda falta:
-  CNPJ nas páginas legais, revisão por advogado, marketing). Sempre que ele falar em abrir ao
+  revisão por advogado, marketing). Sempre que ele falar em abrir ao
   público, divulgar ou lançar, mostre a lista antes de qualquer outra coisa.
 - Pediu **lembretes semanais** das ideias aprovadas (seção 9) e do checklist do lançamento. Existe uma tarefa agendada (segunda, 18h37, horário de
   Brasília) que envia o lembrete na sessão do Claude.
@@ -74,7 +74,8 @@ js/store.js              estado do usuário: profile, company, professional, res
 js/ui.js                 utilitários: esc(), ícones SVG (ICON), toast, modal, confirmBox, errMsg (traduz erros
                          do banco), máscaras, validCPF/validCNPJ, checkCNPJ (BrasilAPI), pixCode, avatar,
                          uploadFile, constantes (CATEGORIAS_*, PLANOS, LIMITE_SERVICOS=3, DIAS_TESTE_EMPRESA=30,
-                         CONTATO_EMAIL, TERMOS_VERSAO)
+                         CONTATO_EMAIL, RESPONSAVEL_NOME/RESPONSAVEL_DOC (nome e CPF de quem mantém o site,
+                         nas páginas legais), TERMOS_VERSAO)
 js/views/auth.js         página inicial, entrar, cadastro (escolha de perfil), nova senha
 js/views/candidato.js    vagas (filtros: busca, categoria, salário, favoritas), detalhe da vaga, candidaturas,
                          Currículo fácil, prévia e PDF (rodapé desenhado em cada página A4)

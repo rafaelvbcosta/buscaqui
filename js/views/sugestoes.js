@@ -1,5 +1,5 @@
-import { sb } from '../supabase.js?v=202612301510';
-import { ICON, esc, nl2br, toast, errMsg, setBusy, empty, dateBR, timeAgo, waLink, errorCard } from '../ui.js?v=202612301510';
+import { sb } from '../supabase.js?v=202612301559';
+import { ICON, esc, nl2br, toast, errMsg, setBusy, empty, dateBR, timeAgo, waLink, errorCard } from '../ui.js?v=202612301559';
 
 // ============================================================
 // SUGESTÕES E FEEDBACKS
