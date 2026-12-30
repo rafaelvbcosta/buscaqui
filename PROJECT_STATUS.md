@@ -31,20 +31,15 @@
 | Sugestões | `#/sugestao` (menu lateral + quadro em Minha conta), `#/admin/sugestoes` com filtros, anotação e WhatsApp | ✅ 🧪 |
 | Privacidade (LGPD) | CPF protegido (`user_docs`), páginas `#/privacidade` e `#/termos`, aceite gravado no cadastro, Excluir minha conta | ✅ 🧪 |
 | App instalável (PWA) | `manifest.webmanifest` (ícone e cores do site), service worker `sw.js` (busca sempre na internet primeiro; sem internet mostra "Sem internet"), botão **Instalar o app** no Android/Chrome, tela **Como instalar** (`#/instalar`, passo a passo ilustrado para Android, iPhone e computador), convite discreto no celular com **Agora não** (some por 14 dias), quadro em Minha conta e links no rodapé/menu lateral | ✅ (PR #32) |
-| Notificações de candidaturas | Número de **candidatos novos** em "Minhas vagas" (menu) e aviso no painel, zera ao abrir a lista da vaga (marca "Novo" em cada candidato novo); **e-mail para a empresa** (máx. 1 por hora, agrupado, só nome da vaga e quantidade); **e-mail para o candidato** quando a candidatura muda (em análise, entrevista, aprovado, não selecionado — texto gentil + "Ver vagas"); opção **Receber e-mails de avisos** em Minha conta (ligada por padrão). Envio: `pg_cron` a cada 10 min → Edge Function `avisos` → Gmail `buscaqui.arcos@gmail.com` | ✅ (PR #33; e-mail real depende da configuração da seção 3) |
+| Notificações de candidaturas | Número de **candidatos novos** em "Minhas vagas" (menu) e aviso no painel, zera ao abrir a lista da vaga (marca "Novo" em cada candidato novo); **e-mail para a empresa** (máx. 1 por hora, agrupado, só nome da vaga e quantidade); **e-mail para o candidato** quando a candidatura muda (em análise, entrevista, aprovado, não selecionado — texto gentil + "Ver vagas"); opção **Receber e-mails de avisos** em Minha conta (ligada por padrão). Envio: `pg_cron` a cada 10 min → Edge Function `avisos` → Gmail `buscaqui.arcos@gmail.com` | ✅ 🧪 (PR #33; Gmail e Edge Function configurados e e-mails testados no site real em 30/12/2026) |
 | Cache | `?v=` em todos os arquivos (`tools/versao.py`) | ✅ |
 
 ## 3. Em desenvolvimento
-**Notificações de candidaturas** (PR #33, mexe no banco). Para os e-mails saírem de verdade, o Rafael faz no Supabase,
-**um passo de cada vez com o Claude**:
-1. Rodar o `supabase/setup.sql` da branch no SQL Editor **antes do merge** (cria colunas, funções, liga `pg_cron` e
-   `pg_net` e agenda o job `buscaqui-avisos` a cada 10 minutos).
-2. Criar uma **senha de app** do Google na conta `buscaqui.arcos@gmail.com` e colar como segredo
-   **`GMAIL_SENHA_APP`** em Edge Functions › Secrets (**nunca** pela conversa nem no repositório).
-3. Publicar a Edge Function `avisos` (`supabase/functions/avisos/`) com **Verify JWT desligado** (quem protege é a
-   senha interna `avisos_config.token`, que só o banco conhece).
-4. Testar com contas novas (`rafaelvbcosta+testeN@gmail.com`) e apagar depois.
-Sem os passos 2 e 3 o site funciona normalmente (contadores e opção em Minha conta); só os e-mails não saem.
+**Notificações de candidaturas** (PR #33): **concluídas em 30/12/2026**. `setup.sql` rodado, segredo
+`GMAIL_SENHA_APP` salvo pelo Rafael, Edge Function `avisos` publicada (Verify JWT desligado) e teste no site real
+com e-mail da empresa ("1 candidato novo") e do candidato ("Convite para entrevista!") chegando. A empresa e a vaga
+de teste (CNPJ fictício 99.999.999/0001-91) foram apagadas do banco; a conta `rafaelvbcosta+empresa@gmail.com` ficou
+para outros testes (o Rafael apaga depois).
 
 **Novos modelos de cobrança para empresas** (aprovado pelo Rafael em 07/11/2026, em etapas). Motivo: em cidade
 pequena, muitas empresas contratam pouco e o plano mensal assusta.
@@ -106,8 +101,8 @@ teste de 30 dias **depois da promoção**. Isso é feito **no dia do lançamento
       enviar por **Resend** (grátis, 3.000/mês) de `noreply@buscaquiarcos.com.br`, com **SPF, DKIM e DMARC** no
       Registro.br, e o link do botão apontando para o próprio site. Também simplifica as notificações. Por enquanto:
       textos novos dos e-mails (`supabase/emails/`) e aviso "olhe no Spam" nas telas (PR #28).
-- [x] **Notificações de candidaturas**: feitas no PR #33 (aviso no site + e-mails). Falta só a configuração do
-      Gmail e da Edge Function no Supabase (seção 3) e o teste no site real.
+- [x] **Notificações de candidaturas**: feitas no PR #33 (aviso no site + e-mails), configuradas e testadas no
+      site real em 30/12/2026.
 - [ ] Empresas fundadoras: ideia aprovada em 07/11/2026, mas o Rafael pediu para **não implementar ainda** (detalhes
       no `CLAUDE.md`, seção 9, item 6). Lembrar.
 - [ ] Marketing: preencher sobrenome, WhatsApp e e-mail no último slide da apresentação; confirmar a oferta de
@@ -208,6 +203,7 @@ Criados em 02-03/11/2026 como artifacts no claude.ai (privados; o Rafael compart
 | #30 | 21/11 | "Despertador" do Supabase: GitHub Actions faz uma leitura pública no banco a cada 3 dias para o plano grátis não pausar (pausou em 21/11 por 7 dias sem uso) | Não |
 | #31 | 26/11 | Despertador do Supabase passa de 1 leitura a cada 3 dias para 4 vezes por dia (3 leituras cada): o projeto pausou de novo em 25/11 | Não |
 | #33 | 13/12 | Notificações de candidaturas (ideia 7): colunas de controle (`profiles.email_avisos`, `ultimo_aviso_em`, `jobs.candidates_seen_at`, `companies.avisado_ate`, `applications.aviso_status`/`aviso_interview_at`, antigas marcadas como já avisadas), funções `company_new_candidates`, `mark_candidates_seen`, `avisos_pendentes`/`avisos_enviado` (com senha interna em `avisos_config`), job `pg_cron` a cada 10 min, Edge Function `supabase/functions/avisos` (Gmail); número de candidatos novos no menu, aviso no painel e marca "Novo"; "Receber e-mails de avisos" em Minha conta; Política de privacidade (itens 3 e 5) e `TERMOS_VERSAO` 2026-12-13; campo de arquivo de "Trocar foto"/"Enviar logo" não aparece mais no computador; teste `tools/testes/emails-avisos.js` | **Sim** |
+| #34 | 30/12 | Autônomo com **vários valores** (até 4, ex.: visita, diária, orçamento grátis): botão "+ Adicionar outro valor" no passo 4 do perfil, um por linha em `professionals.price`; cartão da lista mostra o 1º valor + "+N valores" e a página do autônomo mostra todos; telas novas no teste | Não |
 | #32 | 13/12 | App instalável (PWA, ideia 5 parte 1): manifest, ícones do app (512, "maskable" e do iPhone com fundo branco), service worker com aviso "Sem internet", botão "Instalar o app", tela "Como instalar" (`#/instalar`), convite com "Agora não" por 14 dias, quadro em Minha conta; frase sobre o app na Política de privacidade (item 9); teste `tools/testes/app-instalavel.js` | Não |
 
 ## 11. Próximas etapas sugeridas

@@ -589,3 +589,14 @@ a.badge:hover { text-decoration: none; filter: brightness(.97); }
 .notify-card label.check { margin: .5rem 0 0; }
 .notify-card h2 { display: flex; align-items: center; gap: .5rem; }
 .notify-card h2 svg { width: 22px; height: 22px; color: var(--green); }
+
+/* Autônomo com vários valores (até 4): lista na página do profissional e prévia no formulário */
+.price-list { list-style: none; margin: .4rem 0 1rem; padding: 0; display: grid; gap: .35rem; }
+.price-list li { font-size: 1.05rem; padding-bottom: .35rem; border-bottom: 1px solid var(--line); }
+.price-list li:last-child { border-bottom: 0; }
+.price-many { border-top: 1px solid var(--line); padding: .6rem 0 .2rem; }
+.price-many:first-child { border-top: 0; padding-top: 0; }
+.price-many .row-between { margin-bottom: .35rem; }
+.price-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .5rem; align-items: center; }
+.price-grid .money, .price-grid input.po { margin: 0 0 .5rem; }
+.price-prev { margin: -.4rem 0 .5rem; color: var(--forest); line-height: 1.6; }
