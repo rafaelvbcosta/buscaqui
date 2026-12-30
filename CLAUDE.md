@@ -61,7 +61,7 @@ assets/app-512.png, app-maskable-*.png, apple-touch-icon.png  ícones do app ins
 manifest.webmanifest     nome, cores (#0EAC40) e ícones do app instalável (PWA)
 sw.js                    service worker NA RAIZ (precisa ficar na raiz para valer para o site todo): busca sempre
                          na internet primeiro, guarda cópia dos arquivos do site, sem internet mostra "Sem internet".
-                         Supabase/CDN/fontes não passam por ele. Mudança importante → troque CACHE ('buscaqui-v1')
+                         Supabase/CDN/fontes não passam por ele. Mudança importante → troque CACHE (hoje 'buscaqui-v2'); o ícone do aviso fica embutido nele
 css/styles.css           todo o visual
 js/config.js             SUPABASE_URL e SUPABASE_KEY (publishable). NUNCA a secret/service_role
 js/supabase.js           cria o cliente; `configured` = config preenchida

@@ -61,7 +61,8 @@ const servidor = http.createServer((req, res) => {
   await pg.reload().catch(() => {});
   await pg.waitForTimeout(600);
   confere((await pg.textContent('h1').catch(() => '')) === 'Sem internet', 'sem internet mostra o aviso "Sem internet"');
-  confere(await pg.evaluate(() => document.querySelector('img')?.naturalWidth > 0), 'o ícone aparece mesmo sem internet');
+  confere(await pg.evaluate(() => document.querySelector('img')?.naturalWidth > 0 && document.querySelector('img').src.startsWith('data:')), 'o ícone aparece mesmo sem internet (embutido no aviso)');
+  if (process.argv[2]) await pg.screenshot({ path: process.argv[2] + '/sem-internet-app.png' });
   confere(!erros.length, 'nenhum erro de JavaScript ' + erros.join(' | '));
 
   await br.close();
