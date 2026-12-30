@@ -1,9 +1,9 @@
-import { sb } from '../supabase.js?v=202612131312';
-import { state, loadUserData, activePlan, pendingSub } from '../store.js?v=202612131312';
+import { sb } from '../supabase.js?v=202612301329';
+import { state, loadUserData, activePlan, pendingSub } from '../store.js?v=202612301329';
 import {
   ICON, esc, nl2br, avatar, options, empty, toast, confirmBox, errMsg, setBusy, formData,
   maskPhone, waLink, timeAgo, uploadFile, CATEGORIAS_SERVICO, CATEGORIAS_EMPRESA, maskCPF, validCPF, LIMITE_SERVICOS,
-} from '../ui.js?v=202612131312';
+} from '../ui.js?v=202612301329';
 
 const cats = (pr) => [...new Set((pr.services || []).map((s) => s.categoria).filter(Boolean))];
 
@@ -55,7 +55,7 @@ function proCard(pr, cat = '') {
       ${texto ? `<p class="clamp">${esc(emp && alvo && tags.length > 1 ? `${alvo.categoria}: ${texto}` : texto)}</p>` : ''}
       ${mine ? `<a href="#/${emp ? 'divulgar' : 'meu-servico'}" class="btn btn-secondary btn-sm btn-block owner-edit">${ICON.edit} ${emp ? 'Editar divulgação' : 'Editar meu perfil'}</a>` : ''}
       <div class="pro-bottom">
-        ${emp ? `<a href="#/empresa/${pr.company_id}" class="link-more">Ver empresa${svcs.length > 1 ? ` (${svcs.length} serviços)` : ''}</a>` : `<span class="salary">${esc(pr.price || 'Valor a combinar')}</span>`}
+        ${emp ? `<a href="#/empresa/${pr.company_id}" class="link-more">Ver empresa${svcs.length > 1 ? ` (${svcs.length} serviços)` : ''}</a>` : `<span class="salary">${priceShort(pr.price)}</span>`}
         <div class="row">
           ${pr.phone ? `<a class="btn btn-ghost btn-sm" href="tel:${esc(pr.phone.replace(/\D/g, ''))}" aria-label="Ligar">${ICON.phone}</a>` : ''}
           ${wa ? `<a class="btn btn-whats btn-sm" href="${wa}" target="_blank" rel="noopener">${ICON.chat} WhatsApp</a>` : ''}
@@ -160,7 +160,10 @@ export async function professionalDetail(el, [id], { alive }) {
         ${pr.about ? `<h3>Sobre o trabalho</h3><p>${nl2br(pr.about)}</p>` : ''}
       </div>
       <aside class="card side-cta">
-        <p class="muted small">Valor</p><p class="salary big">${esc(pr.price || 'A combinar')}</p>
+        ${(() => { const l = priceLines(pr.price);
+          return l.length > 1
+            ? `<p class="muted small">Valores</p><ul class="price-list">${l.map((x) => `<li class="salary">${esc(x)}</li>`).join('')}</ul>`
+            : `<p class="muted small">Valor</p><p class="salary big">${esc(l[0] || 'A combinar')}</p>`; })()}
         ${wa ? `<a class="btn btn-whats btn-block btn-lg" href="${wa}" target="_blank" rel="noopener">${ICON.chat} Chamar no WhatsApp</a>` : ''}
         ${pr.phone ? `<a class="btn btn-ghost btn-block" href="tel:${esc(pr.phone.replace(/\D/g, ''))}">${ICON.phone} Ligar ${esc(pr.phone)}</a>` : ''}
       </aside>
@@ -272,8 +275,17 @@ export function newRequest(el, _p, { go }) {
 // ============================================================
 // MEU PERFIL PROFISSIONAL (cadastro em 4 etapas)
 // ============================================================
-// Valor do autônomo: guardado num texto só ("R$ 150,00 · por diária"), montado a partir de dois campos
-const OBS_VALOR = ['por diária', 'por hora', 'por serviço', 'a partir deste valor', 'a combinar', 'orçamento grátis'];
+// Valor do autônomo: guardado num texto só ("R$ 150,00 · por diária"), montado a partir de dois campos.
+// Pode ter até MAX_VALORES valores, um por linha no mesmo texto (ex.: visita, diária e orçamento grátis).
+export const MAX_VALORES = 4;
+export const priceLines = (texto) => String(texto || '').split('\n').map((x) => x.trim()).filter(Boolean);
+// Cartão da lista: só o 1º valor + "+N valores"; a página do autônomo mostra todos
+function priceShort(texto) {
+  const l = priceLines(texto);
+  if (!l.length) return esc('Valor a combinar');
+  return esc(l[0]) + (l.length > 1 ? ` <small class="muted">+${l.length - 1} ${l.length === 2 ? 'valor' : 'valores'}</small>` : '');
+}
+const OBS_VALOR = ['por diária', 'por hora', 'por visita', 'por serviço', 'a partir deste valor', 'a combinar', 'orçamento grátis'];
 const SEP = ' · ';
 function centsBR(digitos) {
   const n = Number(String(digitos).replace(/\D/g, '')) / 100;
@@ -304,6 +316,8 @@ export function myService(el, _p, { go }) {
     about: cur.about || '',
     price: cur.price || '',
   };
+  d.prices = priceLines(d.price).map(parsePrice);
+  if (!d.prices.length) d.prices = [{ valor: '', obs: '' }];
   let step = 1;
 
   const stepper = () => `
@@ -315,7 +329,10 @@ export function myService(el, _p, { go }) {
     if (step === 1) { d.name = f.elements.name.value.trim(); d.phone = f.phone.value.trim(); if (f.cpf && !f.cpf.readOnly) d.cpf = f.cpf.value.trim(); }
     if (step === 2) d.services = [...el.querySelectorAll('.svc')].map((r) => ({ categoria: r.querySelector('select').value, descricao: r.querySelector('input').value.trim() }));
     if (step === 3) d.about = f.about.value.trim();
-    if (step === 4) d.price = formatPrice(f.valor.value, f.obs.value);
+    if (step === 4) {
+      d.prices = [...el.querySelectorAll('.price-row')].map((r) => ({ valor: r.querySelector('.pv').value, obs: r.querySelector('.po').value }));
+      d.price = d.prices.map((x) => formatPrice(x.valor, x.obs)).filter(Boolean).join('\n');
+    }
   };
 
   const validate = () => {
@@ -350,12 +367,25 @@ export function myService(el, _p, { go }) {
       <label>Apresentação profissional<textarea name="about" rows="6" placeholder="Ex.: Trabalho há 10 anos como eletricista, atendo residências e comércios, sou pontual e dou garantia do serviço.">${esc(d.about)}</textarea></label>`;
     return `
       <h2>4. Valor do serviço <small class="muted">(opcional)</small></h2>
-      <label for="valor">Quanto você cobra?</label>
-      <div class="money"><span aria-hidden="true">R$</span><input id="valor" name="valor" inputmode="numeric" placeholder="0,00" value="${esc(parsePrice(d.price).valor)}" aria-label="Valor em reais"></div>
-      <label>Observação sobre o valor<input name="obs" list="obs-sug" maxlength="60" value="${esc(parsePrice(d.price).obs)}" placeholder="Ex.: por diária, por hora, a combinar"></label>
+      <div id="prices">${d.prices.map((x, i) => d.prices.length === 1 ? `
+        <div class="price-row">
+          <label for="valor0">Quanto você cobra?</label>
+          <div class="money"><span aria-hidden="true">R$</span><input id="valor0" class="pv" inputmode="numeric" placeholder="0,00" value="${esc(x.valor)}" aria-label="Valor em reais"></div>
+          <label>Observação sobre o valor<input class="po" list="obs-sug" maxlength="60" value="${esc(x.obs)}" placeholder="Ex.: por diária, visita, a combinar"></label>
+        </div>` : `
+        <div class="price-row price-many">
+          <div class="row-between"><b class="small">Valor ${i + 1}</b>
+            <button type="button" class="link-btn danger small" data-delp="${i}">Remover</button></div>
+          <div class="price-grid">
+            <div class="money"><span aria-hidden="true">R$</span><input id="valor${i}" class="pv" inputmode="numeric" placeholder="0,00" value="${esc(x.valor)}" aria-label="Valor ${i + 1} em reais"></div>
+            <input class="po" list="obs-sug" maxlength="60" value="${esc(x.obs)}" placeholder="Ex.: visita" aria-label="Observação do valor ${i + 1}">
+          </div>
+        </div>`).join('')}</div>
       <datalist id="obs-sug">${OBS_VALOR.map((o) => `<option value="${esc(o)}">`).join('')}</datalist>
-      <p class="muted small">Os dois são opcionais. Sem valor, aparece a observação; sem nada, aparece "Valor a combinar".</p>
-      <p class="muted small">Como vai aparecer: <b id="price-prev">${esc(d.price || 'Valor a combinar')}</b></p>`;
+      ${d.prices.length < MAX_VALORES ? `<button type="button" class="btn btn-ghost btn-sm" id="addp">${ICON.plus} Adicionar outro valor</button>` : ''}
+      <p class="muted small">Tudo é opcional. Sem valor, aparece a observação; sem nada, aparece "Valor a combinar". Você pode
+        colocar até ${MAX_VALORES} valores, por exemplo: visita, diária e orçamento grátis.</p>
+      <p class="muted small">Como vai aparecer:</p><div id="price-prev" class="price-prev"></div>`;
   };
 
   const draw = () => {
@@ -385,9 +415,15 @@ export function myService(el, _p, { go }) {
       };
     }
     if (step === 4) {
-      const prev = () => { el.querySelector('#price-prev').textContent = formatPrice(f.valor.value, f.obs.value) || 'Valor a combinar'; };
-      f.valor.addEventListener('input', () => { f.valor.value = centsBR(f.valor.value); prev(); });
-      f.obs.addEventListener('input', prev);
+      const prev = () => {
+        const l = [...el.querySelectorAll('.price-row')].map((r) => formatPrice(r.querySelector('.pv').value, r.querySelector('.po').value)).filter(Boolean);
+        el.querySelector('#price-prev').innerHTML = (l.length ? l : ['Valor a combinar']).map((x) => `<b>${esc(x)}</b>`).join('<br>');
+      };
+      el.querySelectorAll('.pv').forEach((i) => i.addEventListener('input', () => { i.value = centsBR(i.value); prev(); }));
+      el.querySelectorAll('.po').forEach((i) => i.addEventListener('input', prev));
+      prev();
+      el.querySelector('#addp')?.addEventListener('click', () => { readStep(); d.prices.push({ valor: '', obs: '' }); draw(); el.querySelector(`#valor${d.prices.length - 1}`)?.focus(); });
+      el.querySelectorAll('[data-delp]').forEach((b) => (b.onclick = () => { readStep(); d.prices.splice(Number(b.dataset.delp), 1); draw(); }));
     }
     if (step === 2) {
       el.querySelector('#add').onclick = () => { readStep(); d.services.push({ categoria: '', descricao: '' }); draw(); };

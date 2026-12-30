@@ -30,7 +30,7 @@ const DB={
  professionals:[
   {id:'p0',user_id:MODE==='dono'?uid:'u2',company_id:'c1',name:'Oficina Modelo',city:'Arcos - MG',address:'Rua Getúlio Vargas, 120 - Centro',phone:'37999991234',services:[{categoria:'Oficina mecânica',descricao:'Freios, suspensão e troca de óleo para carros e motos.'},{categoria:'Autopeças',descricao:'Peças originais e paralelas, com entrega em Arcos.'},{categoria:'Oficina elétrica',descricao:'Bateria, alternador e injeção eletrônica.'}],about:null,created_at:iso(-1)},
   {id:'p1',user_id:R==='profissional'&&!ADM?uid:'u3',name:'Profissional Exemplo',city:'Arcos',phone:'37900000001',services:[{categoria:'Eletricista'}],about:'Instalações elétricas residenciais e comerciais.',price:'R$100 por dia',created_at:iso(-2)},
-  {id:'p2',user_id:'z',name:'João Eletricista',city:'Arcos - MG',phone:'31999990001',services:[{categoria:'Eletricista'}],about:'Eletricista há 15 anos.',price:'A partir de R$ 80,00',created_at:iso(-30)},
+  {id:'p2',user_id:'z',name:'João Eletricista',city:'Arcos - MG',phone:'31999990001',services:[{categoria:'Eletricista'}],about:'Eletricista há 15 anos.',price:'R$ 80,00 · visita\nR$ 250,00 · por diária\nOrçamento grátis',created_at:iso(-30)},
   {id:'p3',user_id:'u5',company_id:'c2',name:'Pet Shop Modelo',city:'Arcos - MG',address:'Av. Magalhães Pinto, 45',phone:'37988882222',services:[{categoria:'Pet shop'}],about:'Banho, tosa e rações.',created_at:iso(-3)}],
  subscriptions:[
   {id:'s1',user_id:'u2',plan:'profissional',price:49.90,status:'ativa',starts_at:iso(-3),ends_at:iso(27),confirmed_at:iso(-3),created_at:iso(-3),profiles:{full_name:'Carlos Souza',email:'carlos@exemplo.com',role:'empresa'}},

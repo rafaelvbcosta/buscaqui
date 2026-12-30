@@ -197,6 +197,8 @@ vazia (o gatilho `protect_profile_flags` apaga); o site lê o CPF de `user_docs`
   cidade** (grava "Arcos - MG") e o pedido de serviço pede só o **Bairro**.
 - **Valor do autônomo:** dois campos na tela (valor com "R$" fixo e observação, ex.: "por diária"), gravados num texto
   só em `professionals.price` no formato `R$ 150,00 · por diária` (`formatPrice`/`parsePrice` em `servicos.js`).
+  Pode ter **até 4 valores** (`MAX_VALORES`, botão "+ Adicionar outro valor"), **um por linha** no mesmo texto
+  (`priceLines`); o cartão da lista mostra o 1º + "+N valores", a página do autônomo mostra todos.
 - **Autônomo sem perfil profissional:** `homeFor()` manda para `#/meu-servico` (completar o perfil logo depois do
   cadastro/confirmação do e-mail).
 - **Vagas:** a empresa vê "ativa até dd/mm" em cada vaga aberta (o maior entre `paid_until` e o fim do plano/teste).

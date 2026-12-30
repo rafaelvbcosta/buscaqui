@@ -37,12 +37,23 @@ const TELAS = [
   ['previa-pdf', '/previa', C, 1280, 900],
   ['servicos', '/servicos', C, 1280, 800],
   ['profissionais', '/profissionais', C, 1280, 900],
+  ['profissionais-celular', '/profissionais', C, 390, 844],
   ['pedidos', '/pedidos', P, 390, 844],
   ['meu-servico', '/meu-servico', P, 390, 844],
   ['meu-servico-valor', '/meu-servico', P, 390, 844, async (pg) => {
     for (let i = 0; i < 3; i++) { await pg.click('#f button[type=submit]'); await pg.waitForTimeout(250); }
-    await pg.fill('#valor', '15000'); await pg.fill('[name=obs]', 'por diária');
+    await pg.fill('#valor0', '15000'); await pg.fill('.po', 'por diária');
   }],
+  ['meu-servico-varios-valores', '/meu-servico', P, 390, 1300, async (pg) => {
+    for (let i = 0; i < 3; i++) { await pg.click('#f button[type=submit]'); await pg.waitForTimeout(250); }
+    await pg.fill('#valor0', '8000'); await pg.fill('.price-row:nth-child(1) .po', 'visita');
+    await pg.click('#addp'); await pg.waitForTimeout(150);
+    await pg.fill('#valor1', '25000'); await pg.fill('.price-row:nth-child(2) .po', 'por diária');
+    await pg.click('#addp'); await pg.waitForTimeout(150);
+    await pg.fill('.price-row:nth-child(3) .po', 'orçamento grátis');
+  }],
+  ['profissional-varios-valores', '/profissional/p2', C, 390, 844],
+  ['profissional-varios-valores-pc', '/profissional/p2', C, 1280, 800],
   ['pedido-novo', '/pedido-novo', C, 390, 844],
   ['servicos-empresa', '/servicos', E, 1280, 800],
   ['planos-autonomo', '/planos', P, 390, 844],

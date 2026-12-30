@@ -22,8 +22,10 @@ if git -C "$RAIZ" show origin/main:supabase/setup.sql > "$DIR/main.sql" 2>/dev/n
   "${P[@]}" -d teste -c "insert into auth.users(id,email,raw_user_meta_data) values ('a9000000-0000-4000-8000-000000000001','antigo@teste','{\"role\":\"profissional\"}');
     do \$\$ begin if exists (select 1 from information_schema.columns where table_name='profiles' and column_name='cpf') then
       update profiles set cpf='529.982.247-25' where id='a9000000-0000-4000-8000-000000000001'; end if; end \$\$;" >/dev/null 2>&1 || true
-  # candidatura "antiga" (já com status mudado): ao ligar os avisos, NÃO pode gerar e-mail do passado
-  "${P[@]}" -d teste -c "insert into auth.users(id,email,raw_user_meta_data) values
+  # candidatura "antiga" (já com status mudado): ao ligar os avisos, NÃO pode gerar e-mail do passado.
+  # Só faz sentido enquanto a main ainda não tem os avisos (desde o PR #33 ela já tem: aí não confere).
+  MAIN_TEM_AVISOS=$("${P[@]}" -d teste -Atc "select to_regproc('public.avisos_lista') is not null" 2>/dev/null || echo f)
+  [ "$MAIN_TEM_AVISOS" = "t" ] || "${P[@]}" -d teste -c "insert into auth.users(id,email,raw_user_meta_data) values
       ('a9000000-0000-4000-8000-000000000002','antigaemp@teste','{\"role\":\"empresa\"}'),
       ('a9000000-0000-4000-8000-000000000003','antigocand@teste','{\"role\":\"candidato\"}');
     insert into companies(id,owner_id,name,cnpj) values ('aa900000-0000-4000-8000-000000000002','a9000000-0000-4000-8000-000000000002','Antiga','06.990.590/0001-23');
