@@ -214,6 +214,8 @@ vazia (o gatilho `protect_profile_flags` apaga); o site lê o CPF de `user_docs`
 - Toda mudança no banco vai para **`supabase/setup.sql` de forma reexecutável** (`if not exists`,
   `create or replace`, `drop policy if exists`, `drop trigger if exists`, limpeza antes de índices únicos). Regras de
   negócio importantes são **garantidas no banco** (gatilhos/RLS), não só na tela.
+- Tela que não carregou: use **`errorCard(error)`** (`js/ui.js`) — sem internet ("Load failed" no iPhone, "Failed to
+  fetch" no Chrome) mostra o quadro "Sem internet" com "Tentar de novo"; outros erros passam por `errMsg()`.
 - Erros do banco com prefixo (`PLANO_NECESSARIO:`, `LIMITE_VAGAS:`, `LIMITE_SERVICOS:`, `LIMITE_SUGESTOES:`,
   `CNPJ_INVALIDO:`, `CPF_INVALIDO:`, `CPF_NECESSARIO:`, `PAGAMENTO_PENDENTE:`, `SEM_CREDITO:`) são traduzidos em `errMsg()` (`js/ui.js`).
 - **Versão dos arquivos:** todo import local e o `index.html` levam `?v=AAAAMMDDHHMM`. **Antes de cada publicação
@@ -225,7 +227,7 @@ vazia (o gatilho `protect_profile_flags` apaga); o site lê o CPF de `user_docs`
 ## 7. Testes (pasta `tools/testes/`, detalhes no `README.md` dela)
 Nenhum teste usa o Supabase de verdade nem a internet. Rode na raiz do repositório:
 - **Sintaxe JS:** `for f in js/*.js js/views/*.js; do node --check "$f"; done`
-- **Telas:** `node tools/testes/telas.js /tmp/prints` — Playwright abre 62 telas (celular e computador, todos os
+- **Telas:** `node tools/testes/telas.js /tmp/prints` — Playwright abre 67 telas (celular e computador, todos os
   perfis e o admin) com o `supabase-falso.js` (dados fictícios), salva prints e falha se houver erro de JavaScript.
   Olhe os prints principais antes de mostrar a prévia ao Rafael. Tela nova → acrescente em `TELAS`.
 - **Banco:** `bash tools/testes/banco/testar-banco.sh` — Postgres 16 temporário com `stubs.sql` (imita `auth` e

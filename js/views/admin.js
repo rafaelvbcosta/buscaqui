@@ -1,8 +1,7 @@
-import { sb } from '../supabase.js?v=202612301401';
+import { sb } from '../supabase.js?v=202612301410';
 import {
   ICON, esc, avatar, toast, errMsg, setBusy, confirmBox, modal, empty, dateBR, timeAgo,
-  moneyCents, waLink, PLANOS, digits, checkCNPJ, isArcos, pixCode, validCPF, validCNPJ, maskCPF, maskCNPJ,
-} from '../ui.js?v=202612301401';
+  moneyCents, waLink, PLANOS, digits, checkCNPJ, isArcos, pixCode, validCPF, validCNPJ, maskCPF, maskCNPJ, errorCard } from '../ui.js?v=202612301410';
 
 // ============================================================
 // ÁREA DO ADMINISTRADOR
@@ -223,7 +222,7 @@ export async function payments(el, _p, ctx) {
   const { data, error } = await sb.from('subscriptions')
     .select('*, profiles(full_name, email, phone, role), jobs(title)').order('created_at', { ascending: false }).limit(200);
   if (!ctx.alive()) return;
-  if (error) { el.innerHTML = `<div class="card">${esc(errMsg(error))}</div>`; return; }
+  if (error) { el.innerHTML = errorCard(error); return; }
   const pend = data.filter((x) => x.status === 'pendente');
   const hist = data.filter((x) => x.status !== 'pendente').slice(0, 50);
   const STATUS = { ativa: ['b-green', 'Confirmado'], recusada: ['b-red', 'Recusado'], cancelada: ['b-gray', 'Cancelado pelo usuário'] };

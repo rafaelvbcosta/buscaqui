@@ -605,3 +605,9 @@ a.badge:hover { text-decoration: none; filter: brightness(.97); }
 .price-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .5rem; align-items: center; }
 .price-grid .money, .price-grid input.po { margin: 0 0 .5rem; }
 .price-prev { margin: -.4rem 0 .5rem; color: var(--forest); line-height: 1.6; }
+
+/* Tela que não carregou por falta de internet */
+.net-error { text-align: center; padding: 2rem 1.25rem; }
+.net-error svg { width: 48px; height: 48px; color: var(--muted); }
+.net-error h2 { margin: .5rem 0 .25rem; }
+.net-error .btn { margin-top: .75rem; }

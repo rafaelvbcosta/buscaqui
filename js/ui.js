@@ -294,6 +294,19 @@ export function confirmBox(title, text, okLabel = 'Confirmar', danger = false) {
 }
 
 // ---------- Erros em português ----------
+// Erro de conexão (sem internet ou servidor fora do ar). "Load failed" é o texto do iPhone/Safari.
+const NET_ERR = /Failed to fetch|NetworkError|Load failed|Network request failed|network connection was lost|appears to be offline/i;
+export const isNetError = (error) => NET_ERR.test(String(error?.message || error || ''));
+
+// Quadro de erro de uma tela que não carregou. Sem internet: aviso claro + botão "Tentar de novo".
+export function errorCard(error) {
+  if (isNetError(error) || (typeof navigator !== 'undefined' && navigator.onLine === false)) return `
+    <div class="card net-error">${ICON.wifiOff}<h2>Sem internet</h2>
+      <p class="muted">Não foi possível carregar esta tela. Confira o Wi-Fi ou os dados móveis.</p>
+      <button type="button" class="btn btn-primary" onclick="location.reload()">Tentar de novo</button></div>`;
+  return `<div class="card">${esc(errMsg(error))}</div>`;
+}
+
 export function errMsg(error) {
   const m = String(error?.message || error || '');
   const map = [
@@ -317,7 +330,7 @@ export function errMsg(error) {
     [/subscriptions_job_pend_uniq/i, 'Já existe um pedido aguardando pagamento para esta vaga.'],
     [/duplicate key/i, 'Este registro já existe.'],
     [/row-level security/i, 'Você não tem permissão para fazer isso.'],
-    [/Failed to fetch|NetworkError/i, 'Sem conexão com o servidor. Verifique sua internet.'],
+    [NET_ERR, 'Sem internet. Confira o Wi-Fi ou os dados móveis e tente de novo.'],
     [/exceeded the maximum allowed size|Payload too large/i, 'Arquivo grande demais.'],
     [/relation .* does not exist|Could not find the table/i, 'O banco de dados ainda não foi configurado (rode o arquivo setup.sql no Supabase).'],
   ];
@@ -340,6 +353,7 @@ export function formData(form) {
 // ---------- Ícones ----------
 const svg = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 export const ICON = {
+  wifiOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l20 20"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><path d="M5 12.9a10 10 0 0 1 5.2-2.8"/><path d="M19 12.9a10 10 0 0 0-2.2-1.6"/><path d="M2 8.8a15 15 0 0 1 4.2-2.6"/><path d="M22 8.8a15 15 0 0 0-11.3-3.7"/><path d="M12 20h.01"/></svg>',
   shield: svg('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'),
   card: svg('<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>'),
   copy: svg('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),

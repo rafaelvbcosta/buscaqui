@@ -1,17 +1,17 @@
-import { sb, configured, recoveryFromUrl } from './supabase.js?v=202612301401';
-import { state, clearState, loadUserData, role, homeFor, isAdmin, loadNewCandidates, totalNewCandidates } from './store.js?v=202612301401';
-import { ICON, esc, avatar, loading } from './ui.js?v=202612301401';
-import * as auth from './views/auth.js?v=202612301401';
-import * as cand from './views/candidato.js?v=202612301401';
-import * as serv from './views/servicos.js?v=202612301401';
-import * as emp from './views/empresa.js?v=202612301401';
-import * as perfil from './views/perfil.js?v=202612301401';
-import * as planos from './views/planos.js?v=202612301401';
-import * as admin from './views/admin.js?v=202612301401';
-import * as sugestoes from './views/sugestoes.js?v=202612301401';
-import * as legal from './views/legal.js?v=202612301401';
-import { instalar } from './views/instalar.js?v=202612301401';
-import { startPwa } from './pwa.js?v=202612301401';
+import { sb, configured, recoveryFromUrl } from './supabase.js?v=202612301410';
+import { state, clearState, loadUserData, role, homeFor, isAdmin, loadNewCandidates, totalNewCandidates } from './store.js?v=202612301410';
+import { ICON, esc, avatar, loading, errorCard, isNetError } from './ui.js?v=202612301410';
+import * as auth from './views/auth.js?v=202612301410';
+import * as cand from './views/candidato.js?v=202612301410';
+import * as serv from './views/servicos.js?v=202612301410';
+import * as emp from './views/empresa.js?v=202612301410';
+import * as perfil from './views/perfil.js?v=202612301410';
+import * as planos from './views/planos.js?v=202612301410';
+import * as admin from './views/admin.js?v=202612301410';
+import * as sugestoes from './views/sugestoes.js?v=202612301410';
+import * as legal from './views/legal.js?v=202612301410';
+import { instalar } from './views/instalar.js?v=202612301410';
+import { startPwa } from './pwa.js?v=202612301410';
 
 // ---------------------------------------------------------------
 // Rotas (endereços das telas)
@@ -224,7 +224,8 @@ export async function render() {
     await route.view(view, path.match(route.path).slice(1), ctx);
   } catch (e) {
     console.error(e);
-    if (alive()) view.innerHTML = `<div class="card"><h2>Ops!</h2><p>Não foi possível abrir esta tela.</p><p class="muted">${esc(e.message || e)}</p></div>`;
+    if (alive()) view.innerHTML = isNetError(e) || navigator.onLine === false ? errorCard(e)
+      : `<div class="card"><h2>Ops!</h2><p>Não foi possível abrir esta tela.</p><p class="muted">${esc(e.message || e)}</p></div>`;
   }
 }
 

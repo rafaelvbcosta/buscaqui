@@ -1,9 +1,8 @@
-import { sb } from '../supabase.js?v=202612301401';
-import { state, loadUserData, activePlan, pendingSub } from '../store.js?v=202612301401';
+import { sb } from '../supabase.js?v=202612301410';
+import { state, loadUserData, activePlan, pendingSub } from '../store.js?v=202612301410';
 import {
   ICON, esc, nl2br, avatar, options, empty, toast, confirmBox, errMsg, setBusy, formData,
-  maskPhone, waLink, timeAgo, uploadFile, CATEGORIAS_SERVICO, CATEGORIAS_EMPRESA, maskCPF, validCPF, LIMITE_SERVICOS,
-} from '../ui.js?v=202612301401';
+  maskPhone, waLink, timeAgo, uploadFile, CATEGORIAS_SERVICO, CATEGORIAS_EMPRESA, maskCPF, validCPF, LIMITE_SERVICOS, errorCard } from '../ui.js?v=202612301410';
 
 const cats = (pr) => [...new Set((pr.services || []).map((s) => s.categoria).filter(Boolean))];
 
@@ -106,7 +105,7 @@ export async function hub(el, _p, { alive }) {
 export async function professionals(el, _p, { alive }) {
   const { data, error } = await sb.from('professionals').select('*').order('created_at', { ascending: false });
   if (!alive()) return;
-  if (error) { el.innerHTML = `<div class="card">${esc(errMsg(error))}</div>`; return; }
+  if (error) { el.innerHTML = errorCard(error); return; }
   const all = await withFeatured(data || []);
   if (!alive()) return;
   el.innerHTML = `
@@ -179,7 +178,7 @@ export async function requests(el, _p, ctx) {
   const { data: mineData } = await sb.from('service_requests')
     .select('*').eq('user_id', state.user.id).order('created_at', { ascending: false });
   if (!ctx.alive()) return;
-  if (error) { el.innerHTML = `<div class="card">${esc(errMsg(error))}</div>`; return; }
+  if (error) { el.innerHTML = errorCard(error); return; }
   const all = data || [];
   const mine = mineData || [];
   const isPro = state.profile?.role === 'profissional';
