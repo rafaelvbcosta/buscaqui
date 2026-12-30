@@ -1686,6 +1686,90 @@ begin
   end if;
 end $do$;
 
+-- ---------- Contas de teste (30/12/2026) ----------
+-- O admin marca uma conta como "de teste" em Admin › Usuários (só ele liga e desliga a marca).
+-- Contas de teste e contas reais NÃO se enxergam: a empresa, as vagas, a divulgação de serviços e os pedidos
+-- de serviço de uma conta de teste só aparecem para outras contas de teste (e para o admin), e uma conta de teste
+-- só vê o que é de outras contas de teste. Assim o Rafael testa no site (ou no site de teste) com dados reais
+-- de banco, sem que os usuários vejam nada e sem candidatar-se a vagas de verdade.
+alter table public.profiles add column if not exists is_test boolean not null default false;
+
+create or replace function public.is_test_user(uid uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select p.is_test from profiles p where p.id = uid), false);
+$$;
+revoke all on function public.is_test_user(uuid) from public;
+grant execute on function public.is_test_user(uuid) to anon, authenticated;
+
+-- Quem está olhando pode ver o conteúdo deste dono? (o próprio dono e o admin sempre; os outros, só se forem
+-- do mesmo lado: real com real, teste com teste. Dono vazio = exemplo do setup, conta como real.)
+create or replace function public.can_see_owner(uid uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select (uid is not null and uid = auth.uid()) or public.is_admin()
+         or public.is_test_user(uid) = public.is_test_user(auth.uid());
+$$;
+revoke all on function public.can_see_owner(uuid) from public;
+grant execute on function public.can_see_owner(uuid) to anon, authenticated;
+
+create or replace function public.can_see_company(cid uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select public.can_see_owner((select c.owner_id from companies c where c.id = cid));
+$$;
+revoke all on function public.can_see_company(uuid) from public;
+grant execute on function public.can_see_company(uuid) to anon, authenticated;
+
+create or replace function public.can_see_job(jid uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select public.can_see_company(j.company_id) from jobs j where j.id = jid), false);
+$$;
+revoke all on function public.can_see_job(uuid) from public;
+grant execute on function public.can_see_job(uuid) to anon, authenticated;
+
+-- Empresa (página pública e nome nas vagas)
+drop policy if exists "companies_select" on public.companies;
+create policy "companies_select" on public.companies for select using (public.can_see_owner(owner_id));
+
+-- Quem vê a vaga (versão FINAL): aberta e (empresa em dia OU dentro do prazo da própria vaga) e do mesmo lado
+-- (real/teste); a empresa dona e quem se candidatou sempre veem.
+drop policy if exists "jobs_select" on public.jobs;
+create policy "jobs_select" on public.jobs for select
+  using ((status = 'aberta' and (public.company_active(company_id) or paid_until > now())
+          and public.can_see_company(company_id))
+         or public.is_company_owner(company_id) or public.has_applied(id));
+
+-- Candidatar-se: só a vagas do mesmo lado (conta de teste não se candidata a vaga de verdade)
+drop policy if exists "applications_insert" on public.applications;
+create policy "applications_insert" on public.applications for insert
+  with check (candidate_id = auth.uid() and status = 'enviada' and public.can_see_job(job_id));
+
+-- Encontrar profissional (versão FINAL)
+drop policy if exists "professionals_select" on public.professionals;
+create policy "professionals_select" on public.professionals for select
+  using (user_id = auth.uid()
+         or ((company_id is null or public.company_active(company_id)) and public.can_see_owner(user_id)));
+
+-- Pedidos de serviço (versão FINAL)
+drop policy if exists "requests_select" on public.service_requests;
+create policy "requests_select" on public.service_requests for select
+  using (auth.uid() is not null and public.can_see_owner(user_id));
+
+-- Perfil (versão FINAL desta função): o usuário também não liga nem desliga a marca de conta de teste.
+create or replace function public.protect_profile_flags()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null and not public.is_admin() then
+    new.is_admin := old.is_admin;
+    new.blocked  := old.blocked;
+    new.terms_accepted_at := old.terms_accepted_at;  -- o aceite não pode ser mudado pelo usuário
+    new.terms_version     := old.terms_version;
+    new.ultimo_aviso_em   := old.ultimo_aviso_em;
+    new.is_test           := old.is_test;
+  end if;
+  new.cpf := null;
+  return new;
+end;
+$$;
+
 -- PARA VIRAR ADMIN (rodar uma vez só, trocando o e-mail pelo da conta admin):
 --   update public.profiles set is_admin = true where email = 'SEU_EMAIL_AQUI';
 

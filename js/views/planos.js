@@ -1,7 +1,7 @@
-import { sb } from '../supabase.js?v=202612301435';
-import { state, loadUserData, role, activePlan, pendingSub, trialDaysLeft, trialStarts, packageCredits } from '../store.js?v=202612301435';
-import { promoBanner, basicoUsadas, LIMITE_BASICO } from './empresa.js?v=202612301435';
-import { ICON, esc, toast, errMsg, setBusy, confirmBox, dateBR, moneyCents, PLANOS, pixCode, pixBoxHtml, wirePixCopy } from '../ui.js?v=202612301435';
+import { sb } from '../supabase.js?v=202612301510';
+import { state, loadUserData, role, activePlan, pendingSub, trialDaysLeft, trialStarts, packageCredits } from '../store.js?v=202612301510';
+import { promoBanner, basicoUsadas, LIMITE_BASICO } from './empresa.js?v=202612301510';
+import { ICON, esc, toast, errMsg, setBusy, confirmBox, dateBR, moneyCents, PLANOS, pixCode, pixBoxHtml, wirePixCopy } from '../ui.js?v=202612301510';
 
 // ============================================================
 // PLANOS (empresa e profissional autônomo) — pagamento por Pix manual

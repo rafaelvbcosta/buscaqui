@@ -1,17 +1,17 @@
-import { sb, configured, recoveryFromUrl } from './supabase.js?v=202612301435';
-import { state, clearState, loadUserData, role, homeFor, isAdmin, loadNewCandidates, totalNewCandidates } from './store.js?v=202612301435';
-import { ICON, esc, avatar, loading, errorCard, isNetError, CONTATO_EMAIL } from './ui.js?v=202612301435';
-import * as auth from './views/auth.js?v=202612301435';
-import * as cand from './views/candidato.js?v=202612301435';
-import * as serv from './views/servicos.js?v=202612301435';
-import * as emp from './views/empresa.js?v=202612301435';
-import * as perfil from './views/perfil.js?v=202612301435';
-import * as planos from './views/planos.js?v=202612301435';
-import * as admin from './views/admin.js?v=202612301435';
-import * as sugestoes from './views/sugestoes.js?v=202612301435';
-import * as legal from './views/legal.js?v=202612301435';
-import { instalar } from './views/instalar.js?v=202612301435';
-import { startPwa } from './pwa.js?v=202612301435';
+import { sb, configured, recoveryFromUrl } from './supabase.js?v=202612301510';
+import { state, clearState, loadUserData, role, homeFor, isAdmin, loadNewCandidates, totalNewCandidates } from './store.js?v=202612301510';
+import { ICON, esc, avatar, loading, errorCard, isNetError, CONTATO_EMAIL } from './ui.js?v=202612301510';
+import * as auth from './views/auth.js?v=202612301510';
+import * as cand from './views/candidato.js?v=202612301510';
+import * as serv from './views/servicos.js?v=202612301510';
+import * as emp from './views/empresa.js?v=202612301510';
+import * as perfil from './views/perfil.js?v=202612301510';
+import * as planos from './views/planos.js?v=202612301510';
+import * as admin from './views/admin.js?v=202612301510';
+import * as sugestoes from './views/sugestoes.js?v=202612301510';
+import * as legal from './views/legal.js?v=202612301510';
+import { instalar } from './views/instalar.js?v=202612301510';
+import { startPwa } from './pwa.js?v=202612301510';
 
 // ---------------------------------------------------------------
 // Rotas (endereços das telas)
@@ -138,7 +138,7 @@ function renderShell() {
         <div class="sidenav-foot">Encontre. Conecte. Trabalhe.
           <span class="sidenav-legal"><a href="#/privacidade">Privacidade</a> · <a href="#/termos">Termos</a> · <a href="#/instalar">Instalar app</a></span></div>
       </nav>
-      <main id="view" class="view"></main>
+      <div class="col-main">${testBar(p)}<main id="view" class="view"></main></div>
     </div>
     <nav class="bottomnav" aria-label="Menu">${items.map(link).join('')}</nav>`;
   document.getElementById('btn-logout').onclick = logout;
@@ -199,7 +199,7 @@ export async function render() {
     shellRole = null;
     const pub = [...PUBLIC, ...LEGAL].find((r) => r.path.test(path));
     if (!pub) { location.hash = '#/'; return; }
-    app.innerHTML = '<main id="view" class="public"></main>';
+    app.innerHTML = `${testBar({})}<main id="view" class="public"></main>`;
     return pub.view(document.getElementById('view'), path.match(pub.path).slice(1), ctx);
   }
 
@@ -227,6 +227,20 @@ export async function render() {
     if (alive()) view.innerHTML = isNetError(e) || navigator.onLine === false ? errorCard(e)
       : `<div class="card"><h2>Ops!</h2><p>Não foi possível abrir esta tela.</p><p class="muted">${esc(e.message || e)}</p></div>`;
   }
+}
+
+// Site de teste (Cloudflare Pages, endereço *.pages.dev) e contas de teste: faixa amarela no topo, para nunca
+// confundir com o site oficial nem publicar algo de verdade sem querer.
+export const testSite = () => /\.pages\.dev$/.test(location.hostname);
+function testBar(p) {
+  const site = testSite(), conta = !!p.is_test;
+  if (!site && !conta) return '';
+  if (p.is_admin) return '<div class="test-bar" role="note"><b>Site de teste</b> · conta Admin: você vê tudo, real e de teste.</div>';
+  const txt = !p.id ? '<b>Site de teste</b> · entre com uma conta de teste.'
+    : site && conta ? '<b>Site de teste</b> · conta de teste: o que você publicar só aparece para contas de teste.'
+    : site ? '<b>Site de teste</b> · ATENÇÃO: esta conta não está marcada como teste. O que você publicar aparece para todos. Peça ao Admin para marcar.'
+    : '<b>Conta de teste</b> · o que você publicar só aparece para outras contas de teste.';
+  return `<div class="test-bar${site && !conta ? ' warn' : ''}" role="note">${txt}</div>`;
 }
 
 function blockedScreen() {

@@ -1,8 +1,8 @@
-import { sb } from '../supabase.js?v=202612301435';
-import { state, loadUserData, activePlan, pendingSub } from '../store.js?v=202612301435';
+import { sb } from '../supabase.js?v=202612301510';
+import { state, loadUserData, activePlan, pendingSub } from '../store.js?v=202612301510';
 import {
   ICON, esc, nl2br, avatar, options, empty, toast, confirmBox, errMsg, setBusy, formData,
-  maskPhone, waLink, timeAgo, uploadFile, CATEGORIAS_SERVICO, CATEGORIAS_EMPRESA, maskCPF, validCPF, LIMITE_SERVICOS, errorCard } from '../ui.js?v=202612301435';
+  maskPhone, waLink, timeAgo, uploadFile, CATEGORIAS_SERVICO, CATEGORIAS_EMPRESA, maskCPF, validCPF, LIMITE_SERVICOS, errorCard } from '../ui.js?v=202612301510';
 
 const cats = (pr) => [...new Set((pr.services || []).map((s) => s.categoria).filter(Boolean))];
 

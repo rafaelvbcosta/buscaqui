@@ -21,7 +21,8 @@ público** (fase de testes; ver pendências em `PROJECT_STATUS.md`).
 - **Fluxo combinado para toda mudança:** o Claude faz a mudança na branch de trabalho → mostra **prévia em imagens**
   (prints gerados no navegador de teste) → Rafael responde "aprovado" → Claude abre **Pull Request** → **Rafael faz
   o merge** no GitHub (Claude não faz merge). Se o banco mudou: Rafael roda o `supabase/setup.sql` **da branch** no
-  SQL Editor do Supabase **ANTES** do merge.
+  SQL Editor do Supabase **ANTES** do merge. Quando o **site de teste** estiver configurado (seção 7), o Rafael
+  também testa no celular em `buscaqui-teste.pages.dev`, com uma **conta de teste**, antes do "aprovado".
 - **Toda mudança atualiza também o `PROJECT_STATUS.md`** no mesmo PR (seção "Histórico de alterações" com data,
   PR e se mexeu no banco; funcionalidades, pendências e bugs quando mudarem). Se uma regra, rota, tabela ou
   padrão mudar, atualize também este `CLAUDE.md`. Documentação desatualizada é pior que nenhuma.
@@ -55,6 +56,7 @@ público** (fase de testes; ver pendências em `PROJECT_STATUS.md`).
 index.html               página única; carrega css/styles.css e js/app.js (com ?v=); `viewport-fit=cover` (iPhone:
                          topo e menu de baixo usam env(safe-area-inset-*) para não ficar atrás da barrinha/cantos)
 CNAME, .nojekyll          domínio do GitHub Pages / desliga o Jekyll
+_headers                 só para o site de teste (Cloudflare Pages): não deixa o Google indexar o *.pages.dev
 assets/logo.png, icone.png  logo (transparente) e ícone (192 px, também ícone do app)
 assets/app-512.png, app-maskable-*.png, apple-touch-icon.png  ícones do app instalado (gerados do icone.png;
                          "maskable" e iPhone com fundo branco — o iPhone pinta de preto o fundo transparente)
@@ -118,7 +120,7 @@ dentro de outro app), quadro em Minha conta e links no rodapé da página inicia
 No topo, à direita: no **celular** o botão "Minha conta" (foto/iniciais + texto, com borda); no **computador** a foto + o
 primeiro nome. Os dois levam a `#/perfil`.
 
-**Banco** (`supabase/setup.sql`): tabelas `profiles`, `resumes`, `companies`, `jobs`, `applications`, `favorites`,
+**Banco** (`supabase/setup.sql`): tabelas `profiles` (com `is_test`, conta de teste), `resumes`, `companies`, `jobs`, `applications`, `favorites`,
 `professionals` (autônomos E divulgação de empresas via `company_id`), `service_requests`, `subscriptions`,
 `app_settings` (`pix_chave`, `pix_nome`, `promo_ate`, `exemplos_removidos`), `trial_registry`, `feedbacks`, `user_docs` (CPF do autônomo; só o dono e o
 admin leem — **nunca** guardar CPF em `profiles`, que outras pessoas podem ler). Buckets: `avatars` e `logos` (públicos),
@@ -206,6 +208,13 @@ vazia (o gatilho `protect_profile_flags` apaga); o site lê o CPF de `user_docs`
   cadastro/confirmação do e-mail).
 - **Vagas:** a empresa vê "ativa até dd/mm" em cada vaga aberta (o maior entre `paid_until` e o fim do plano/teste).
   No Básico, Planos e o painel mostram "Vagas do plano neste mês: X de 5" (`basicoUsadas`).
+- **Contas de teste** (`profiles.is_test`, desde 30/12/2026): só o admin marca (Admin › Usuários › "Marcar como
+  teste"; `protect_profile_flags` impede o usuário). Contas de teste e reais **não se enxergam**: empresa, vagas,
+  divulgação e pedidos de serviço de uma conta de teste só aparecem para contas de teste (e o admin), e ela só vê o
+  que é de teste; não se candidata a vaga real (`can_see_owner`, `can_see_company`, `can_see_job` nas políticas
+  `companies_select`, `jobs_select`, `professionals_select`, `requests_select` e `applications_insert`, versões FINAIS
+  no fim do `setup.sql`). Faixa no topo (`testBar` em `js/app.js`): amarela "Conta de teste"/"Site de teste", vermelha
+  quando o site de teste está aberto com conta real. Para testar no site real, **use sempre uma conta de teste**.
 - **Idade:** só **maiores de 18 anos** (declarado no aceite do cadastro; não há conferência de data de nascimento).
 
 ## 6. Padrões de código (obrigatórios)
@@ -227,7 +236,7 @@ vazia (o gatilho `protect_profile_flags` apaga); o site lê o CPF de `user_docs`
 ## 7. Testes (pasta `tools/testes/`, detalhes no `README.md` dela)
 Nenhum teste usa o Supabase de verdade nem a internet. Rode na raiz do repositório:
 - **Sintaxe JS:** `for f in js/*.js js/views/*.js; do node --check "$f"; done`
-- **Telas:** `node tools/testes/telas.js /tmp/prints` — Playwright abre 68 telas (celular e computador, todos os
+- **Telas:** `node tools/testes/telas.js /tmp/prints` — Playwright abre 73 telas (celular e computador, todos os
   perfis e o admin) com o `supabase-falso.js` (dados fictícios), salva prints e falha se houver erro de JavaScript.
   Olhe os prints principais antes de mostrar a prévia ao Rafael. Tela nova → acrescente em `TELAS`.
 - **Banco:** `bash tools/testes/banco/testar-banco.sh` — Postgres 16 temporário com `stubs.sql` (imita `auth` e
@@ -239,6 +248,10 @@ Nenhum teste usa o Supabase de verdade nem a internet. Rode na raiz do repositó
   candidato, recusado gentil, HTML escapado) e a Edge Function com banco e Gmail falsos; com a pasta, salva prévias.
 - **PDF do currículo:** não está automatizado. Para testar: baixar `html2pdf.js@0.10.1` (`npm pack`), servir no
   lugar do cdnjs, clicar em "Baixar PDF" pelo Playwright e converter as páginas com `pdftoppm`.
+- **Site de teste** (Cloudflare Pages, grátis; configuração pendente — ver seção 3 do `PROJECT_STATUS.md`):
+  `buscaqui-teste.pages.dev`, ligado ao GitHub com a branch de trabalho como produção (sem build, pasta raiz). Usa o
+  **mesmo banco** do site oficial: teste só com **contas de teste**. O site reconhece o endereço `*.pages.dev`
+  (`testSite()` em `js/app.js`) e mostra a faixa. Mudança no banco: `setup.sql` no banco oficial antes do teste.
 - O ambiente do Claude **não acessa** o site real, o Supabase real nem a BrasilAPI (o proxy bloqueia). Quem testa
   no site real é o Rafael.
 

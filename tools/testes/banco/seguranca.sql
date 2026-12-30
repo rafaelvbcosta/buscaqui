@@ -308,5 +308,40 @@ reset role;
 set role anon;
 select pg_temp.confere((select x->'itens'->0->>'status' = 'recusada' from pg_temp.aviso('c9000000-0000-4000-8000-000000000001', 'candidato') x), 'avisos: nova mudança (não selecionado) gera novo e-mail depois de 1 hora');
 reset role;
+-- Contas de teste: só o admin marca; o que é de teste e o que é real não se misturam.
+select pg_temp.como('');
+insert into auth.users(id,email,raw_user_meta_data) values ('e9000000-0000-4000-8000-000000000010','empteste@teste','{"role":"empresa"}'),
+  ('c9000000-0000-4000-8000-000000000010','candteste@teste','{"role":"candidato"}'), ('c9000000-0000-4000-8000-000000000011','candreal@teste','{"role":"candidato"}');
+insert into companies(id,owner_id,name,cnpj) values ('ca900000-0000-4000-8000-000000000010','e9000000-0000-4000-8000-000000000010','Empresa de Teste','44.556.677/0001-86');
+insert into jobs(id,company_id,title,category,modality,description) values ('b9000000-0000-4000-8000-000000000010','ca900000-0000-4000-8000-000000000010','Vaga de teste','x','Presencial','d');
+set role authenticated;
+select pg_temp.como('c9000000-0000-4000-8000-000000000010');
+update profiles set is_test = true where id = auth.uid();
+select pg_temp.confere((select not is_test from profiles where id = auth.uid()), 'contas de teste: usuário não marca a própria conta como teste');
+insert into service_requests(user_id,title) values (auth.uid(),'Pedido real antes da marca');
+select pg_temp.como('d9000000-0000-4000-8000-000000000001');
+update profiles set is_test = true where id in ('e9000000-0000-4000-8000-000000000010','c9000000-0000-4000-8000-000000000010');
+select pg_temp.confere((select count(*) = 2 from profiles where is_test), 'contas de teste: o admin marca a conta como teste');
+select pg_temp.confere(exists (select 1 from jobs where id = 'b9000000-0000-4000-8000-000000000010') and exists (select 1 from companies where id = 'ca900000-0000-4000-8000-000000000010'), 'contas de teste: o admin vê a vaga e a empresa de teste');
+select pg_temp.como('c9000000-0000-4000-8000-000000000011');
+select pg_temp.confere(exists (select 1 from jobs where id = 'b9000000-0000-4000-8000-000000000009'), 'contas de teste: conta real vê vaga real');
+select pg_temp.confere(not exists (select 1 from jobs where id = 'b9000000-0000-4000-8000-000000000010'), 'contas de teste: conta real NÃO vê vaga de conta de teste');
+select pg_temp.confere(not exists (select 1 from companies where id = 'ca900000-0000-4000-8000-000000000010'), 'contas de teste: conta real NÃO vê empresa de conta de teste');
+select pg_temp.confere(not exists (select 1 from service_requests where user_id = 'c9000000-0000-4000-8000-000000000010'), 'contas de teste: conta real NÃO vê pedido de serviço de conta de teste');
+select pg_temp.deve_falhar($$insert into applications(job_id,candidate_id) values ('b9000000-0000-4000-8000-000000000010', auth.uid())$$, 'contas de teste: conta real não se candidata a vaga de teste');
+reset role;
+set role anon;
+select pg_temp.como('');
+select pg_temp.confere(not exists (select 1 from jobs where id = 'b9000000-0000-4000-8000-000000000010') and exists (select 1 from jobs where id = 'b9000000-0000-4000-8000-000000000009'), 'contas de teste: visitante vê só vagas reais');
+reset role;
+set role authenticated;
+select pg_temp.como('c9000000-0000-4000-8000-000000000010');
+select pg_temp.confere(exists (select 1 from jobs where id = 'b9000000-0000-4000-8000-000000000010'), 'contas de teste: conta de teste vê vaga de outra conta de teste');
+select pg_temp.confere(not exists (select 1 from jobs where id = 'b9000000-0000-4000-8000-000000000009'), 'contas de teste: conta de teste NÃO vê vaga real');
+select pg_temp.confere(exists (select 1 from service_requests where user_id = auth.uid()), 'contas de teste: a própria conta continua vendo o seu pedido');
+insert into applications(job_id,candidate_id) values ('b9000000-0000-4000-8000-000000000010', auth.uid());
+select pg_temp.confere(exists (select 1 from applications where job_id = 'b9000000-0000-4000-8000-000000000010' and candidate_id = auth.uid()), 'contas de teste: conta de teste se candidata a vaga de teste');
+select pg_temp.deve_falhar($$insert into applications(job_id,candidate_id) values ('b9000000-0000-4000-8000-000000000009', auth.uid())$$, 'contas de teste: conta de teste não se candidata a vaga real');
+reset role;
 \echo
 \echo 'Todos os testes de segurança passaram.'

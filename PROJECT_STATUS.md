@@ -35,6 +35,22 @@
 | Cache | `?v=` em todos os arquivos (`tools/versao.py`) | ✅ |
 
 ## 3. Em desenvolvimento
+**Site de teste e contas de teste** (PR #40, pedido do Rafael em 30/12/2026, para testar mudanças sem atrapalhar os
+usuários). O plano grátis do Supabase só permite 2 projetos e os 2 já são usados (`buscaqui` e `ponto-equipe`), então
+não há banco de teste separado. Solução grátis:
+1. **Contas de teste** (`profiles.is_test`, só o admin marca em Admin › Usuários › "Marcar como teste"): contas de
+   teste e contas reais não se enxergam (empresa, vagas, divulgação, pedidos de serviço; conta de teste não se candidata
+   a vaga real). Garantido no banco (RLS, funções `can_see_owner`/`can_see_company`/`can_see_job`).
+2. **Site de teste** no **Cloudflare Pages** (grátis), ligado ao GitHub, com a **branch de trabalho como produção**
+   (`buscaqui-teste.pages.dev`, sem build, pasta raiz). Mostra a mudança ANTES do merge; usa o mesmo banco. Faixa no
+   topo: amarela com conta de teste, vermelha com conta real ("o que você publicar aparece para todos"). `_headers`
+   pede ao Google para não indexar o `*.pages.dev`.
+   - [ ] Rafael criar a conta no Cloudflare e o projeto (passo a passo com o Claude).
+   - [ ] Supabase › Authentication › URL Configuration › Redirect URLs: acrescentar `https://buscaqui-teste.pages.dev/**`
+     (senão a confirmação de e-mail e "Esqueci minha senha" feitos no site de teste voltam para o site oficial).
+   - Limite: mudança no banco ainda precisa do `setup.sql` no banco oficial **antes** do teste (escrever sempre de um
+     jeito que não quebre a versão no ar).
+
 **Notificações de candidaturas** (PR #33): **concluídas em 30/12/2026**. `setup.sql` rodado, segredo
 `GMAIL_SENHA_APP` salvo pelo Rafael, Edge Function `avisos` publicada (Verify JWT desligado) e teste no site real
 com e-mail da empresa ("1 candidato novo") e do candidato ("Convite para entrevista!") chegando. A empresa e a vaga
@@ -209,6 +225,7 @@ Criados em 02-03/11/2026 como artifacts no claude.ai (privados; o Rafael compart
 | #37 | 30/12 | Sem internet: as telas mostravam o erro técnico em inglês ("TypeError: Load failed", visto no iPhone com modo avião). Agora aparece o quadro **"Sem internet"** com o botão **Tentar de novo** (`errorCard`/`isNetError` em `js/ui.js`), e as mensagens de erro de conexão saem em português; tela `sem-internet` no teste | Não |
 | #38 | 30/12 | Aviso "Sem internet" do app: no iPhone o ícone aparecia quebrado (quadrado com "?"). O ícone agora vai embutido no próprio `sw.js` (não depende de buscar o arquivo sem internet); `CACHE` passa para `buscaqui-v2` | Não |
 | #39 | 30/12 | Tela **Conta bloqueada** com o e-mail do suporte (`CONTATO_EMAIL`) à mostra e o botão **Escrever para o suporte** (abre o e-mail com assunto e o e-mail da conta já preenchidos); tela `conta-bloqueada` no teste | Não |
+| #40 | 30/12 | **Contas de teste e site de teste**: `profiles.is_test` (só o admin marca, em Admin › Usuários, com filtro "Contas de teste"); conteúdo de conta de teste só aparece para contas de teste e vice-versa (RLS em `companies`, `jobs`, `professionals`, `service_requests` e no `applications_insert`); faixa "Site de teste"/"Conta de teste" no topo; `_headers` (não indexar o `*.pages.dev`); filtros em fileira (`.seg`) rolam para o lado no celular; testes de banco e 5 telas novas. **Também 30/12 (sem PR):** fim do roteiro de testes no site real; 6 contas de teste apagadas pelo Claude a pedido do Rafael e o teste grátis dos CNPJs 12.778.695/0001-16 e 41.136.544/0001-62 devolvido | **Sim** |
 | #32 | 13/12 | App instalável (PWA, ideia 5 parte 1): manifest, ícones do app (512, "maskable" e do iPhone com fundo branco), service worker com aviso "Sem internet", botão "Instalar o app", tela "Como instalar" (`#/instalar`), convite com "Agora não" por 14 dias, quadro em Minha conta; frase sobre o app na Política de privacidade (item 9); teste `tools/testes/app-instalavel.js` | Não |
 
 ## 11. Próximas etapas sugeridas
