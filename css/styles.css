@@ -205,6 +205,9 @@ label.check input { width: 20px; min-height: 20px; height: 20px; margin: .15rem 
 .me { display: flex; align-items: center; gap: .5rem; color: var(--ink); padding: .25rem .5rem; border-radius: 999px; }
 .me:hover { background: var(--green-50); text-decoration: none; }
 .me-name { display: none; }
+/* Celular: o botão da conta mostra o texto "Minha conta" com borda, para ficar claro que é um botão */
+.me { border: 1.5px solid var(--line); padding: .2rem .75rem .2rem .2rem; font-weight: 700; font-size: .85rem; color: var(--forest); }
+.me.active { border-color: var(--green); background: var(--green-50); }
 .shell { display: block; }
 .view { padding: 1rem 1rem calc(96px + env(safe-area-inset-bottom)); max-width: 1180px; margin: 0 auto; }
 .sidenav { display: none; }
@@ -221,6 +224,8 @@ label.check input { width: 20px; min-height: 20px; height: 20px; margin: .15rem 
 
 @media (min-width: 900px) {
   .me-name { display: inline; font-weight: 600; }
+  .me-label { display: none; }
+  .me { border-color: transparent; padding: .25rem .5rem; font-size: 1rem; color: var(--ink); }
   .bottomnav { display: none; }
   .shell { display: grid; grid-template-columns: var(--side) 1fr; }
   .sidenav {

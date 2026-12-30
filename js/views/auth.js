@@ -1,7 +1,7 @@
-import { sb } from '../supabase.js?v=202612301329';
-import { state, homeFor } from '../store.js?v=202612301329';
-import { ICON, esc, toast, errMsg, setBusy, formData, maskPhone, TERMOS_VERSAO } from '../ui.js?v=202612301329';
-import { afterLogin } from '../app.js?v=202612301329';
+import { sb } from '../supabase.js?v=202612301355';
+import { state, homeFor } from '../store.js?v=202612301355';
+import { ICON, esc, toast, errMsg, setBusy, formData, maskPhone, TERMOS_VERSAO } from '../ui.js?v=202612301355';
+import { afterLogin } from '../app.js?v=202612301355';
 
 // ---------------- Tela inicial ----------------
 export function landing(el) {

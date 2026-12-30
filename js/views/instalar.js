@@ -1,6 +1,6 @@
-import { state } from '../store.js?v=202612301329';
-import { ICON } from '../ui.js?v=202612301329';
-import { platform, isInstalled, canPrompt, install, inAppBrowser, onChange } from '../pwa.js?v=202612301329';
+import { state } from '../store.js?v=202612301355';
+import { ICON } from '../ui.js?v=202612301355';
+import { platform, isInstalled, canPrompt, install, inAppBrowser, onChange } from '../pwa.js?v=202612301355';
 
 // ============================================================
 // COMO INSTALAR O APP (#/instalar) — abre logado ou não.
