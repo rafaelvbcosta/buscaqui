@@ -1,5 +1,5 @@
-import { state } from '../store.js?v=202612131238';
-import { ICON, CONTATO_EMAIL, TERMOS_VERSAO } from '../ui.js?v=202612131238';
+import { state } from '../store.js?v=202612131312';
+import { ICON, CONTATO_EMAIL, TERMOS_VERSAO } from '../ui.js?v=202612131312';
 
 // ============================================================
 // POLÍTICA DE PRIVACIDADE E TERMOS DE USO (abrem logado ou não)
@@ -51,6 +51,10 @@ export function privacy(el) {
         serviço que você pediu ao se cadastrar).</li>
       <li>Evitar cadastros falsos e repetidos: o CPF e o CNPJ precisam ser válidos e únicos. O CNPJ é conferido em
         dados públicos da Receita Federal pela BrasilAPI (legítimo interesse e prevenção a fraudes).</li>
+      <li>Enviar e-mails de aviso sobre candidaturas: para a empresa, quando chegam candidatos novos (no máximo 1
+        e-mail por hora, só com o nome da vaga e a quantidade, sem dados do candidato); para o candidato, quando a
+        empresa muda a candidatura (em análise, entrevista, aprovado ou não selecionado). Esses avisos vêm
+        <b>ligados</b> e você pode desligar quando quiser em <b>Minha conta › Receber e-mails de avisos</b>.</li>
       <li>Ativar planos, responder sugestões e dar suporte.</li>
       <li>Cumprir obrigações legais.</li>
     </ul>
@@ -69,7 +73,9 @@ export function privacy(el) {
     <h2>5. Empresas que nos ajudam a funcionar</h2>
     <p>Usamos serviços de terceiros, que tratam dados apenas para fazer o site funcionar:
       <b>Supabase</b> (banco de dados, login e arquivos, com servidores em São Paulo), <b>GitHub Pages</b>
-      (hospedagem do site), <b>BrasilAPI</b> (consulta de CNPJ), <b>Google Fonts</b>, <b>jsDelivr</b> e
+      (hospedagem do site), <b>Google/Gmail</b> (envio dos e-mails do site, como confirmação de cadastro, troca de
+      senha e avisos de candidaturas; recebe o seu e-mail, o seu primeiro nome e o texto do aviso),
+      <b>BrasilAPI</b> (consulta de CNPJ), <b>Google Fonts</b>, <b>jsDelivr</b> e
       <b>cdnjs</b> (letras e bibliotecas do site; recebem o endereço de internet de quem acessa). Quando você toca
       em um botão de WhatsApp, a conversa acontece no WhatsApp, que tem a sua própria política.</p>
 

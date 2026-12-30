@@ -1,17 +1,17 @@
-import { sb, configured, recoveryFromUrl } from './supabase.js?v=202612131238';
-import { state, clearState, loadUserData, role, homeFor, isAdmin } from './store.js?v=202612131238';
-import { ICON, esc, avatar, loading } from './ui.js?v=202612131238';
-import * as auth from './views/auth.js?v=202612131238';
-import * as cand from './views/candidato.js?v=202612131238';
-import * as serv from './views/servicos.js?v=202612131238';
-import * as emp from './views/empresa.js?v=202612131238';
-import * as perfil from './views/perfil.js?v=202612131238';
-import * as planos from './views/planos.js?v=202612131238';
-import * as admin from './views/admin.js?v=202612131238';
-import * as sugestoes from './views/sugestoes.js?v=202612131238';
-import * as legal from './views/legal.js?v=202612131238';
-import { instalar } from './views/instalar.js?v=202612131238';
-import { startPwa } from './pwa.js?v=202612131238';
+import { sb, configured, recoveryFromUrl } from './supabase.js?v=202612131312';
+import { state, clearState, loadUserData, role, homeFor, isAdmin, loadNewCandidates, totalNewCandidates } from './store.js?v=202612131312';
+import { ICON, esc, avatar, loading } from './ui.js?v=202612131312';
+import * as auth from './views/auth.js?v=202612131312';
+import * as cand from './views/candidato.js?v=202612131312';
+import * as serv from './views/servicos.js?v=202612131312';
+import * as emp from './views/empresa.js?v=202612131312';
+import * as perfil from './views/perfil.js?v=202612131312';
+import * as planos from './views/planos.js?v=202612131312';
+import * as admin from './views/admin.js?v=202612131312';
+import * as sugestoes from './views/sugestoes.js?v=202612131312';
+import * as legal from './views/legal.js?v=202612131312';
+import { instalar } from './views/instalar.js?v=202612131312';
+import { startPwa } from './pwa.js?v=202612131312';
 
 // ---------------------------------------------------------------
 // Rotas (endereços das telas)
@@ -143,6 +143,23 @@ function renderShell() {
   document.getElementById('btn-logout').onclick = logout;
 }
 
+// Empresa: número de candidatos novos no item "Minhas vagas" (menu lateral e menu de baixo)
+function paintNavCount() {
+  const n = totalNewCandidates();
+  document.querySelectorAll('[data-nav="/minhas-vagas"]').forEach((a) => {
+    let b = a.querySelector('.nav-count');
+    if (!n) { b?.remove(); a.removeAttribute('aria-label'); return; }
+    if (!b) { b = document.createElement('b'); b.className = 'nav-count'; a.appendChild(b); }
+    b.textContent = n > 99 ? '99+' : String(n);
+    a.setAttribute('aria-label', `Minhas vagas, ${n} ${n === 1 ? 'candidato novo' : 'candidatos novos'}`);
+  });
+}
+async function refreshNavCount() {
+  if (role() !== 'empresa' || !state.company || isAdmin()) return;
+  await loadNewCandidates();
+  paintNavCount();
+}
+
 function markNav(path) {
   document.querySelectorAll('[data-nav]').forEach((a) => {
     const n = a.dataset.nav;
@@ -174,7 +191,8 @@ export async function render() {
   if (!configured) return setupScreen();
 
   const path = currentPath();
-  const ctx = { go, alive, render, refreshShell: () => { renderShell(); markNav(currentPath()); } };
+  const ctx = { go, alive, render, refreshShell: () => { renderShell(); markNav(currentPath()); paintNavCount(); },
+    refreshCounts: paintNavCount };
 
   if (!state.user) {
     shellRole = null;
@@ -195,6 +213,9 @@ export async function render() {
 
   if (shellRole !== (isAdmin() ? 'admin' : role()) || !document.getElementById('view') || !document.querySelector('.shell')) renderShell();
   markNav(path);
+  paintNavCount();
+  // a tela de candidatos zera o número dela; nas outras telas o número é atualizado em segundo plano
+  if (!path.startsWith('/candidatos/') && path !== '/painel' && path !== '/minhas-vagas') refreshNavCount();
   const view = document.getElementById('view');
   view.innerHTML = loading();
   window.scrollTo(0, 0);

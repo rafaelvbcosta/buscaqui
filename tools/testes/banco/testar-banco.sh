@@ -22,11 +22,24 @@ if git -C "$RAIZ" show origin/main:supabase/setup.sql > "$DIR/main.sql" 2>/dev/n
   "${P[@]}" -d teste -c "insert into auth.users(id,email,raw_user_meta_data) values ('a9000000-0000-4000-8000-000000000001','antigo@teste','{\"role\":\"profissional\"}');
     do \$\$ begin if exists (select 1 from information_schema.columns where table_name='profiles' and column_name='cpf') then
       update profiles set cpf='529.982.247-25' where id='a9000000-0000-4000-8000-000000000001'; end if; end \$\$;" >/dev/null 2>&1 || true
+  # candidatura "antiga" (já com status mudado): ao ligar os avisos, NÃO pode gerar e-mail do passado
+  "${P[@]}" -d teste -c "insert into auth.users(id,email,raw_user_meta_data) values
+      ('a9000000-0000-4000-8000-000000000002','antigaemp@teste','{\"role\":\"empresa\"}'),
+      ('a9000000-0000-4000-8000-000000000003','antigocand@teste','{\"role\":\"candidato\"}');
+    insert into companies(id,owner_id,name,cnpj) values ('aa900000-0000-4000-8000-000000000002','a9000000-0000-4000-8000-000000000002','Antiga','06.990.590/0001-23');
+    insert into jobs(id,company_id,title,description) values ('ab900000-0000-4000-8000-000000000002','aa900000-0000-4000-8000-000000000002','Antiga','d');
+    insert into applications(job_id,candidate_id,status) values
+      ('ab900000-0000-4000-8000-000000000002','a9000000-0000-4000-8000-000000000003','aprovada');" >/dev/null 2>&1 || true
 fi
 "${P[@]}" -d teste -f "$RAIZ/supabase/setup.sql" >/dev/null 2>&1 && echo "OK  setup.sql atual (1ª vez)"
 "${P[@]}" -d teste -f "$RAIZ/supabase/setup.sql" >/dev/null 2>&1 && echo "OK  setup.sql atual (2ª vez, reexecutável)"
 MIGR=$("${P[@]}" -d teste -Atc "select (select count(*) from user_docs where user_id='a9000000-0000-4000-8000-000000000001')||'/'||(select count(*) from profiles where cpf is not null)" 2>/dev/null || echo "-")
 [ "$MIGR" = "1/0" ] && echo "OK  migração: CPF antigo foi para user_docs e saiu do perfil" || echo "INFO migração não conferida ($MIGR)"
+AVIS=$("${P[@]}" -d teste -Atc "select (select count(*) from applications where job_id='ab900000-0000-4000-8000-000000000002')||'/'||jsonb_array_length(public.avisos_lista(40))" 2>/dev/null || echo "-")
+if [ "$AVIS" = "1/0" ]; then echo "OK  migração: candidaturas antigas não geram e-mail ao ligar os avisos"
+elif [ "${AVIS%%/*}" = "0" ]; then echo "INFO migração dos avisos não conferida"
+else echo "FALHOU: migração dos avisos ($AVIS)"; exit 1; fi
+"${P[@]}" -d teste -c "delete from auth.users where id in ('a9000000-0000-4000-8000-000000000002','a9000000-0000-4000-8000-000000000003'); delete from profiles where id in ('a9000000-0000-4000-8000-000000000002','a9000000-0000-4000-8000-000000000003');" >/dev/null 2>&1 || true
 "${P[@]}" -d teste -c "delete from auth.users where id='a9000000-0000-4000-8000-000000000001'; delete from profiles where id='a9000000-0000-4000-8000-000000000001';" >/dev/null 2>&1 || true
 "${P[@]}" -d teste -f "$AQUI/seguranca.sql" 2>&1 | sed -n 's/^psql:[^ ]* NOTICE:  //p; s/^NOTICE:  //p; /FALHOU\|ERROR\|passaram/p'
 # Exemplos: remover-exemplos.sql apaga e, depois dele, rodar o setup.sql de novo NÃO recria os exemplos
