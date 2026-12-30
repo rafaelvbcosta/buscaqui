@@ -45,7 +45,10 @@ não há banco de teste separado. Solução grátis:
    (`buscaqui-teste.pages.dev`, sem build, pasta raiz). Mostra a mudança ANTES do merge; usa o mesmo banco. Faixa no
    topo: amarela com conta de teste, vermelha com conta real ("o que você publicar aparece para todos"). `_headers`
    pede ao Google para não indexar o `*.pages.dev`.
-   - [ ] Rafael criar a conta no Cloudflare e o projeto (passo a passo com o Claude).
+   - [x] Conta no Cloudflare (`rafaelvbcosta@gmail.com`) e projeto **`buscaqui-teste`** (Pages, "Continue to Pages"
+     no fim da tela "Create an app"; sem build) criados pelo Rafael em 30/12/2026. A lista de branches do Cloudflare
+     deu erro, então a **branch de produção ficou `main`** (`buscaqui-teste.pages.dev` = cópia do site oficial) e a
+     branch de trabalho sai como **prévia** do Cloudflare, num endereço próprio `*.buscaqui-teste.pages.dev`.
    - [ ] Supabase › Authentication › URL Configuration › Redirect URLs: acrescentar `https://buscaqui-teste.pages.dev/**`
      (senão a confirmação de e-mail e "Esqueci minha senha" feitos no site de teste voltam para o site oficial).
    - Limite: mudança no banco ainda precisa do `setup.sql` no banco oficial **antes** do teste (escrever sempre de um
