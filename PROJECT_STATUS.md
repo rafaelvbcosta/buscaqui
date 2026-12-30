@@ -51,7 +51,7 @@ não há banco de teste separado. Solução grátis:
      branch de trabalho sai como **prévia** do Cloudflare em **https://claude-sleepy-thompson-oqj14.buscaqui-teste.pages.dev** (o Cloudflare corta o nome
      da branch; o endereço aparece também na verificação "Cloudflare Pages" de cada commit no GitHub). Publicação
      conferida pelo Claude em 30/12 ("Deploy successful").
-   - [ ] Supabase › Authentication › URL Configuration › Redirect URLs: acrescentar `https://claude-sleepy-thompson-oqj14.buscaqui-teste.pages.dev/**`
+   - [x] Supabase › Authentication › URL Configuration › Redirect URLs: `https://claude-sleepy-thompson-oqj14.buscaqui-teste.pages.dev/**` (feito pelo Rafael em 30/12)
      (senão a confirmação de e-mail e "Esqueci minha senha" feitos no site de teste voltam para o site oficial).
    - Limite: mudança no banco ainda precisa do `setup.sql` no banco oficial **antes** do teste (escrever sempre de um
      jeito que não quebre a versão no ar).
