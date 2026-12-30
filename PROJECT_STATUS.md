@@ -88,6 +88,8 @@ teste de 30 dias **depois da promoção**. Isso é feito **no dia do lançamento
 4. Decisões do Rafael: site **só para maiores de 18 anos**; reembolso em até 7 dias mantido (CDC, art. 49).
 
 ## 4. Checklist ANTES DE PUBLICAR OFICIALMENTE (lembrar o Rafael)
+> **Lançamento planejado (dito pelo Rafael em 30/12/2026): segunda semana de janeiro de 2027.** Nessa data ele
+> começa as preparações seguindo esta lista. O lembrete semanal de 04/01/2027 avisa que falta uma semana.
 > O Rafael pediu (03/11/2026) para ser **lembrado destes itens antes do lançamento oficial**. Sempre que ele falar
 > em abrir o site ao público, divulgar, lançar ou cadastrar as empresas fundadoras, mostre esta lista e confira
 > item por item. Também entra no lembrete semanal de segunda-feira.
