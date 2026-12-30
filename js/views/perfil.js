@@ -1,8 +1,8 @@
-import { sb } from '../supabase.js?v=202612301329';
-import { state, loadUserData, activePlan } from '../store.js?v=202612301329';
-import { ICON, esc, avatar, toast, errMsg, setBusy, formData, maskPhone, uploadFile, modal, CONTATO_EMAIL } from '../ui.js?v=202612301329';
-import { logout } from '../app.js?v=202612301329';
-import { isInstalled, canPrompt, install } from '../pwa.js?v=202612301329';
+import { sb } from '../supabase.js?v=202612301355';
+import { state, loadUserData, activePlan } from '../store.js?v=202612301355';
+import { ICON, esc, avatar, toast, errMsg, setBusy, formData, maskPhone, uploadFile, modal, CONTATO_EMAIL } from '../ui.js?v=202612301355';
+import { logout } from '../app.js?v=202612301355';
+import { isInstalled, canPrompt, install } from '../pwa.js?v=202612301355';
 
 const ROLE_LABEL = { candidato: 'Candidato', empresa: 'Empresa', profissional: 'Profissional autônomo' };
 

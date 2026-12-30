@@ -114,6 +114,8 @@ Moderação, Configurações). Menu lateral (computador) tem ainda "Enviar suges
 (`#/perfil`), "Sair" e, no pé, links Privacidade · Termos · Instalar app. O app instalável não ocupa item de menu:
 convite flutuante no celular (Android/iPhone; não aparece no computador, no app já instalado nem em navegador de
 dentro de outro app), quadro em Minha conta e links no rodapé da página inicial e no menu lateral. "Meu perfil" é só o perfil profissional do autônomo.
+No topo, à direita: no **celular** o botão "Minha conta" (foto/iniciais + texto, com borda); no **computador** a foto + o
+primeiro nome. Os dois levam a `#/perfil`.
 
 **Banco** (`supabase/setup.sql`): tabelas `profiles`, `resumes`, `companies`, `jobs`, `applications`, `favorites`,
 `professionals` (autônomos E divulgação de empresas via `company_id`), `service_requests`, `subscriptions`,

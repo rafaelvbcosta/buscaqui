@@ -1,17 +1,17 @@
-import { sb, configured, recoveryFromUrl } from './supabase.js?v=202612301329';
-import { state, clearState, loadUserData, role, homeFor, isAdmin, loadNewCandidates, totalNewCandidates } from './store.js?v=202612301329';
-import { ICON, esc, avatar, loading } from './ui.js?v=202612301329';
-import * as auth from './views/auth.js?v=202612301329';
-import * as cand from './views/candidato.js?v=202612301329';
-import * as serv from './views/servicos.js?v=202612301329';
-import * as emp from './views/empresa.js?v=202612301329';
-import * as perfil from './views/perfil.js?v=202612301329';
-import * as planos from './views/planos.js?v=202612301329';
-import * as admin from './views/admin.js?v=202612301329';
-import * as sugestoes from './views/sugestoes.js?v=202612301329';
-import * as legal from './views/legal.js?v=202612301329';
-import { instalar } from './views/instalar.js?v=202612301329';
-import { startPwa } from './pwa.js?v=202612301329';
+import { sb, configured, recoveryFromUrl } from './supabase.js?v=202612301355';
+import { state, clearState, loadUserData, role, homeFor, isAdmin, loadNewCandidates, totalNewCandidates } from './store.js?v=202612301355';
+import { ICON, esc, avatar, loading } from './ui.js?v=202612301355';
+import * as auth from './views/auth.js?v=202612301355';
+import * as cand from './views/candidato.js?v=202612301355';
+import * as serv from './views/servicos.js?v=202612301355';
+import * as emp from './views/empresa.js?v=202612301355';
+import * as perfil from './views/perfil.js?v=202612301355';
+import * as planos from './views/planos.js?v=202612301355';
+import * as admin from './views/admin.js?v=202612301355';
+import * as sugestoes from './views/sugestoes.js?v=202612301355';
+import * as legal from './views/legal.js?v=202612301355';
+import { instalar } from './views/instalar.js?v=202612301355';
+import { startPwa } from './pwa.js?v=202612301355';
 
 // ---------------------------------------------------------------
 // Rotas (endereços das telas)
@@ -122,7 +122,8 @@ function renderShell() {
     <header class="topbar">
       <a href="#${homeFor(r)}" class="brand"><img src="assets/logo.png" alt="BuscAqui"></a>
       <div class="topbar-actions">
-        <a href="#/perfil" class="me" data-nav="/perfil">${avatar(p.avatar_url, p.full_name, 36)}
+        <a href="#/perfil" class="me" data-nav="/perfil" aria-label="Minha conta">${avatar(p.avatar_url, p.full_name, 32)}
+          <span class="me-label">Minha conta</span>
           <span class="me-name">${esc((p.full_name || '').split(' ')[0] || 'Minha conta')}</span></a>
       </div>
     </header>
