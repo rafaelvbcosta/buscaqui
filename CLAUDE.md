@@ -139,8 +139,8 @@ vazia (o gatilho `protect_profile_flags` apaga); o site lê o CPF de `user_docs`
 ## 5. Regras de negócio (todas conferidas no código/banco)
 - **Perfis:** `candidato`, `profissional` (autônomo), `empresa`; **admin** = `profiles.is_admin = true`, marcado
   **só pelo SQL Editor** (conta `rafaelvbcosta+admin@gmail.com`, perfil candidato). Admin vê/modera tudo (RLS).
-- **Conta bloqueada** (`profiles.blocked`, só o admin muda): vê a tela "Conta bloqueada"; o conteúdo dela continua
-  no ar até ser removido na Moderação.
+- **Conta bloqueada** (`profiles.blocked`, só o admin muda): vê a tela "Conta bloqueada" com o e-mail do suporte e o
+  botão "Escrever para o suporte"; o conteúdo dela continua no ar até ser removido na Moderação.
 - **Documentos:** empresa precisa de **CNPJ válido e único**; autônomo precisa de **CPF válido e único** para
   divulgar. Depois de salvo, **só o admin troca** (Admin › Usuários › Documento). O CPF fica em `user_docs` (RLS: dono lê e
   grava o próprio uma vez; só o admin altera/apaga). No cadastro da empresa o site
@@ -227,7 +227,7 @@ vazia (o gatilho `protect_profile_flags` apaga); o site lê o CPF de `user_docs`
 ## 7. Testes (pasta `tools/testes/`, detalhes no `README.md` dela)
 Nenhum teste usa o Supabase de verdade nem a internet. Rode na raiz do repositório:
 - **Sintaxe JS:** `for f in js/*.js js/views/*.js; do node --check "$f"; done`
-- **Telas:** `node tools/testes/telas.js /tmp/prints` — Playwright abre 67 telas (celular e computador, todos os
+- **Telas:** `node tools/testes/telas.js /tmp/prints` — Playwright abre 68 telas (celular e computador, todos os
   perfis e o admin) com o `supabase-falso.js` (dados fictícios), salva prints e falha se houver erro de JavaScript.
   Olhe os prints principais antes de mostrar a prévia ao Rafael. Tela nova → acrescente em `TELAS`.
 - **Banco:** `bash tools/testes/banco/testar-banco.sh` — Postgres 16 temporário com `stubs.sql` (imita `auth` e

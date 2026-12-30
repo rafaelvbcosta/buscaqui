@@ -1,17 +1,17 @@
-import { sb, configured, recoveryFromUrl } from './supabase.js?v=202612301410';
-import { state, clearState, loadUserData, role, homeFor, isAdmin, loadNewCandidates, totalNewCandidates } from './store.js?v=202612301410';
-import { ICON, esc, avatar, loading, errorCard, isNetError } from './ui.js?v=202612301410';
-import * as auth from './views/auth.js?v=202612301410';
-import * as cand from './views/candidato.js?v=202612301410';
-import * as serv from './views/servicos.js?v=202612301410';
-import * as emp from './views/empresa.js?v=202612301410';
-import * as perfil from './views/perfil.js?v=202612301410';
-import * as planos from './views/planos.js?v=202612301410';
-import * as admin from './views/admin.js?v=202612301410';
-import * as sugestoes from './views/sugestoes.js?v=202612301410';
-import * as legal from './views/legal.js?v=202612301410';
-import { instalar } from './views/instalar.js?v=202612301410';
-import { startPwa } from './pwa.js?v=202612301410';
+import { sb, configured, recoveryFromUrl } from './supabase.js?v=202612301435';
+import { state, clearState, loadUserData, role, homeFor, isAdmin, loadNewCandidates, totalNewCandidates } from './store.js?v=202612301435';
+import { ICON, esc, avatar, loading, errorCard, isNetError, CONTATO_EMAIL } from './ui.js?v=202612301435';
+import * as auth from './views/auth.js?v=202612301435';
+import * as cand from './views/candidato.js?v=202612301435';
+import * as serv from './views/servicos.js?v=202612301435';
+import * as emp from './views/empresa.js?v=202612301435';
+import * as perfil from './views/perfil.js?v=202612301435';
+import * as planos from './views/planos.js?v=202612301435';
+import * as admin from './views/admin.js?v=202612301435';
+import * as sugestoes from './views/sugestoes.js?v=202612301435';
+import * as legal from './views/legal.js?v=202612301435';
+import { instalar } from './views/instalar.js?v=202612301435';
+import { startPwa } from './pwa.js?v=202612301435';
 
 // ---------------------------------------------------------------
 // Rotas (endereços das telas)
@@ -235,7 +235,9 @@ function blockedScreen() {
     <main class="public"><div class="auth-wrap"><div class="card auth-card center">
       ${ICON.ban}<h1>Conta bloqueada</h1>
       <p>Sua conta foi bloqueada pela administração do BuscAqui. Se acha que foi um engano, entre em contato com o suporte.</p>
-      <button class="btn btn-primary" id="out">Sair</button>
+      <div class="support-box"><p class="muted small">E-mail do suporte</p><p class="support-mail">${esc(CONTATO_EMAIL)}</p>
+        <a class="btn btn-primary btn-block" href="mailto:${CONTATO_EMAIL}?subject=${encodeURIComponent('Conta bloqueada no BuscAqui')}&body=${encodeURIComponent(`Olá! Minha conta no BuscAqui foi bloqueada e acho que foi um engano.\n\nE-mail da conta: ${state.user?.email || ''}\n\nExplique aqui o que aconteceu:\n`)}">${ICON.mail || ''} Escrever para o suporte</a></div>
+      <button class="btn btn-ghost" id="out">Sair</button>
     </div></div></main>`;
   document.getElementById('out').onclick = logout;
 }

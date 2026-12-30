@@ -10,6 +10,7 @@
 //                    | 'avulsa' (teste vencido, sem promoção: vaga aguardando Pix, vaga vencida e vaga pausada)
 //                    | 'pacote' (como 'avulsa', mas com um pacote de 3 vagas ativo, 2 vagas sobrando)
 //   window.__NOSESSION = true                                   (ninguém logado: telas públicas)
+//   window.__BLOQUEADO = true                                  (a conta do usuário está bloqueada)
 //   window.__SEMREDE = true                                     (a partir daí as consultas falham como no iPhone sem internet)
 // Todos os nomes, e-mails e telefones são FICTÍCIOS. Escritas (insert/update/delete) só respondem "ok".
 const uid='u1';const R=window.__ROLE||'candidato';const ADM=!!window.__ADMIN;const MODE=window.__MODE||'';
@@ -17,7 +18,7 @@ const day=864e5, iso=(d)=>new Date(Date.now()+d*day).toISOString();
 const PROMO=MODE.startsWith('promo'), promoAte=new Date(Date.now()+12*day-3*36e5).toISOString().slice(0,10);
 const DB={
  profiles:[
-  {id:uid,role:R,full_name:ADM?'Admin Exemplo':'Usuário Candidato',email:'usuario@exemplo.com',phone:ADM?'(37) 90000-0000':'(37) 90000-0001',is_admin:ADM,blocked:false,created_at:iso(-10)},
+  {id:uid,role:R,full_name:ADM?'Admin Exemplo':'Usuário Candidato',email:'usuario@exemplo.com',phone:ADM?'(37) 90000-0000':'(37) 90000-0001',is_admin:ADM,blocked:!!window.__BLOQUEADO,created_at:iso(-10)},
   {id:'u2',role:'empresa',full_name:'Carlos Souza',email:'carlos@exemplo.com',phone:'(37) 99999-1234',created_at:iso(-40)},
   {id:'u3',role:'profissional',full_name:'Profissional Exemplo',email:'profissional@exemplo.com',phone:'(37) 90000-0001',cpf:'529.982.247-25',created_at:iso(-2)},
   {id:'u4',role:'candidato',full_name:'Usuário Candidato',email:'candidato@exemplo.com',phone:'(37) 90000-0001',created_at:iso(-2)},
