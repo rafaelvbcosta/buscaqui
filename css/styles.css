@@ -197,7 +197,7 @@ label.check input { width: 20px; min-height: 20px; height: 20px; margin: .15rem 
 
 /* ---------- Moldura do app ---------- */
 .topbar {
-  position: sticky; top: 0; z-index: 20; height: var(--top); background: #fff; border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; z-index: 20; height: calc(var(--top) + env(safe-area-inset-top)); background: #fff; border-bottom: 1px solid var(--line);
   display: flex; align-items: center; justify-content: space-between; padding: 0 1rem; padding-top: env(safe-area-inset-top);
 }
 .brand img { height: 44px; display: block; }
@@ -213,7 +213,7 @@ label.check input { width: 20px; min-height: 20px; height: 20px; margin: .15rem 
 .sidenav { display: none; }
 .bottomnav {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; background: #fff; border-top: 1px solid var(--line);
-  display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: env(safe-area-inset-bottom);
+  display: grid; grid-template-columns: repeat(5, 1fr); padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   box-shadow: 0 -4px 16px rgba(0,53,21,.06);
 }
 .bottomnav a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: .55rem .15rem .5rem; color: var(--muted); font-size: .68rem; font-weight: 600; text-align: center; line-height: 1.15; }
