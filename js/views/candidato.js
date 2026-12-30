@@ -1,10 +1,9 @@
-import { sb } from '../supabase.js?v=202612301401';
-import { state, loadUserData } from '../store.js?v=202612301401';
+import { sb } from '../supabase.js?v=202612301410';
+import { state, loadUserData } from '../store.js?v=202612301410';
 import {
   ICON, esc, nl2br, salaryRange, timeAgo, dateBR, avatar, options, loading, empty, toast, modal,
   confirmBox, errMsg, setBusy, formData, badgeStatus, uploadFile, maskPhone, waLink,
-  CATEGORIAS_VAGA, STATUS_CANDIDATURA,
-} from '../ui.js?v=202612301401';
+  CATEGORIAS_VAGA, STATUS_CANDIDATURA, errorCard } from '../ui.js?v=202612301410';
 
 // ============================================================
 // Cartão de vaga (usado em várias telas)
@@ -93,7 +92,7 @@ export async function jobs(el, _p, { alive }) {
     .select('*, companies(id, name, logo_url, city)')
     .eq('status', 'aberta').order('created_at', { ascending: false });
   if (!alive()) return;
-  if (error) { el.innerHTML = `<div class="card">${esc(errMsg(error))}</div>`; return; }
+  if (error) { el.innerHTML = errorCard(error); return; }
   const all = data || [];
   const f = JSON.parse(sessionStorage.getItem('bq_filters') || '{}');
 
@@ -199,7 +198,7 @@ export async function applications(el, _p, { alive }) {
     .select('*, jobs(id, title, status, location, modality, companies(id, name, logo_url, phone))')
     .eq('candidate_id', state.user.id).order('created_at', { ascending: false });
   if (!alive()) return;
-  if (error) { el.innerHTML = `<div class="card">${esc(errMsg(error))}</div>`; return; }
+  if (error) { el.innerHTML = errorCard(error); return; }
   const list = data || [];
   el.innerHTML = `
     <div class="page-head"><h1>Minhas candidaturas</h1><p class="muted">Acompanhe o andamento de cada vaga.</p></div>

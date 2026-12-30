@@ -39,6 +39,10 @@ const TELAS = [
   ['profissionais', '/profissionais', C, 1280, 900],
   ['profissionais-celular', '/profissionais', C, 390, 844],
   ['pedidos', '/pedidos', P, 390, 844],
+  ['sem-internet', '/vagas', P, 390, 844, async (pg) => {
+    await pg.evaluate(() => { window.__SEMREDE = true; location.hash = '#/pedidos'; });
+    await pg.waitForSelector('.net-error');
+  }],
   ['meu-servico', '/meu-servico', P, 390, 844],
   ['meu-servico-valor', '/meu-servico', P, 390, 844, async (pg) => {
     for (let i = 0; i < 3; i++) { await pg.click('#f button[type=submit]'); await pg.waitForTimeout(250); }

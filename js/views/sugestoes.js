@@ -1,5 +1,5 @@
-import { sb } from '../supabase.js?v=202612301401';
-import { ICON, esc, nl2br, toast, errMsg, setBusy, empty, dateBR, timeAgo, waLink } from '../ui.js?v=202612301401';
+import { sb } from '../supabase.js?v=202612301410';
+import { ICON, esc, nl2br, toast, errMsg, setBusy, empty, dateBR, timeAgo, waLink, errorCard } from '../ui.js?v=202612301410';
 
 // ============================================================
 // SUGESTÕES E FEEDBACKS
@@ -56,7 +56,7 @@ export async function adminList(el, _p, ctx) {
   const { data, error } = await sb.from('feedbacks')
     .select('*, profiles(full_name, email, phone)').order('created_at', { ascending: false }).limit(300);
   if (!ctx.alive()) return;
-  if (error) { el.innerHTML = `<div class="card">${esc(errMsg(error))}</div>`; return; }
+  if (error) { el.innerHTML = errorCard(error); return; }
   const all = data || [];
   let status = 'nova', tipo = '';
   const STATUS = { nova: ['b-yellow', 'Nova'], lida: ['b-blue', 'Lida'], resolvida: ['b-green', 'Resolvida'] };

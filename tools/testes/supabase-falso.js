@@ -10,6 +10,7 @@
 //                    | 'avulsa' (teste vencido, sem promoção: vaga aguardando Pix, vaga vencida e vaga pausada)
 //                    | 'pacote' (como 'avulsa', mas com um pacote de 3 vagas ativo, 2 vagas sobrando)
 //   window.__NOSESSION = true                                   (ninguém logado: telas públicas)
+//   window.__SEMREDE = true                                     (a partir daí as consultas falham como no iPhone sem internet)
 // Todos os nomes, e-mails e telefones são FICTÍCIOS. Escritas (insert/update/delete) só respondem "ok".
 const uid='u1';const R=window.__ROLE||'candidato';const ADM=!!window.__ADMIN;const MODE=window.__MODE||'';
 const day=864e5, iso=(d)=>new Date(Date.now()+d*day).toISOString();
@@ -61,7 +62,7 @@ function q(t){let rows=[...(DB[t]||[])];const ok={data:null,error:null};const b=
  eq(k,v){rows=rows.filter(r=>r[k]===v);return b},in(){return b},ilike(){return b},
  update(){return {eq:async()=>ok}},insert:async()=>ok,upsert:async()=>ok,delete(){return {eq:async()=>ok}},
  maybeSingle(){return Promise.resolve({data:rows[0]||null,error:null})},single(){return b.maybeSingle()},
- then(res,rej){return Promise.resolve({data:rows,error:null,count:rows.length}).then(res,rej)}};return b}
+ then(res,rej){return Promise.resolve(window.__SEMREDE?{data:null,error:{message:'TypeError: Load failed'}}:{data:rows,error:null,count:rows.length}).then(res,rej)}};return b}
 export function createClient(){return{from:q,storage:{from:()=>({list:async()=>({data:[],error:null}),remove:async()=>({data:[],error:null})})},
  rpc:async(n,a)=>n==='active_plan'?{data:a&&a.uid==='u2'?'profissional':null,error:null}:n==='company_trial_ends'?{data:MODE==='vencido'||MODE==='plano'||MODE==='promo'||MODE==='avulsa'||MODE==='pacote'?iso(-10):MODE==='promonovo'?iso(42):iso(8),error:null}:n==='company_new_candidates'?{data:R==='empresa'&&!ADM&&MODE!=='promonovo'&&!window.__VISTOS?[{job_id:'j9',novos:2}]:[],error:null}:n==='mark_candidates_seen'?(window.__VISTOS=true,{data:iso(-1),error:null}):n==='featured_users'?{data:[{user_id:'u2',plan:'profissional'},{user_id:'u5',plan:'basico'}],error:null}:{data:null,error:null},
  auth:{getSession:async()=>({data:{session:window.__NOSESSION?null:{user:{id:uid,email:'a@x',user_metadata:{}}}}}),
