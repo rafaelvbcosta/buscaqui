@@ -22,7 +22,7 @@ público** (fase de testes; ver pendências em `PROJECT_STATUS.md`).
   (prints gerados no navegador de teste) → Rafael responde "aprovado" → Claude abre **Pull Request** → **Rafael faz
   o merge** no GitHub (Claude não faz merge). Se o banco mudou: Rafael roda o `supabase/setup.sql` **da branch** no
   SQL Editor do Supabase **ANTES** do merge. Quando o **site de teste** estiver configurado (seção 7), o Rafael
-  também testa no celular em `buscaqui-teste.pages.dev`, com uma **conta de teste**, antes do "aprovado".
+  também testa no celular no **site de teste** (https://claude-sleepy-thompson-oqj14.buscaqui-teste.pages.dev), com uma **conta de teste**, antes do "aprovado".
 - **Toda mudança atualiza também o `PROJECT_STATUS.md`** no mesmo PR (seção "Histórico de alterações" com data,
   PR e se mexeu no banco; funcionalidades, pendências e bugs quando mudarem). Se uma regra, rota, tabela ou
   padrão mudar, atualize também este `CLAUDE.md`. Documentação desatualizada é pior que nenhuma.
@@ -30,7 +30,7 @@ público** (fase de testes; ver pendências em `PROJECT_STATUS.md`).
   o teste correspondente.
 - Ele prefere **não criar expectativa** nos clientes: nada de avisos "em breve" no site.
 - **Antes do lançamento oficial**, lembre o Rafael do checklist da seção 4 do `PROJECT_STATUS.md` (o que ainda falta:
-  CNPJ nas páginas legais, revisão por advogado, marketing). Sempre que ele falar em abrir ao
+  revisão por advogado, marketing). Sempre que ele falar em abrir ao
   público, divulgar ou lançar, mostre a lista antes de qualquer outra coisa.
 - Pediu **lembretes semanais** das ideias aprovadas (seção 9) e do checklist do lançamento. Existe uma tarefa agendada (segunda, 18h37, horário de
   Brasília) que envia o lembrete na sessão do Claude.
@@ -74,7 +74,8 @@ js/store.js              estado do usuário: profile, company, professional, res
 js/ui.js                 utilitários: esc(), ícones SVG (ICON), toast, modal, confirmBox, errMsg (traduz erros
                          do banco), máscaras, validCPF/validCNPJ, checkCNPJ (BrasilAPI), pixCode, avatar,
                          uploadFile, constantes (CATEGORIAS_*, PLANOS, LIMITE_SERVICOS=3, DIAS_TESTE_EMPRESA=30,
-                         CONTATO_EMAIL, TERMOS_VERSAO)
+                         CONTATO_EMAIL, RESPONSAVEL_NOME/RESPONSAVEL_DOC (nome e CPF de quem mantém o site,
+                         nas páginas legais), TERMOS_VERSAO)
 js/views/auth.js         página inicial, entrar, cadastro (escolha de perfil), nova senha
 js/views/candidato.js    vagas (filtros: busca, categoria, salário, favoritas), detalhe da vaga, candidaturas,
                          Currículo fácil, prévia e PDF (rodapé desenhado em cada página A4)
@@ -248,8 +249,10 @@ Nenhum teste usa o Supabase de verdade nem a internet. Rode na raiz do repositó
   candidato, recusado gentil, HTML escapado) e a Edge Function com banco e Gmail falsos; com a pasta, salva prévias.
 - **PDF do currículo:** não está automatizado. Para testar: baixar `html2pdf.js@0.10.1` (`npm pack`), servir no
   lugar do cdnjs, clicar em "Baixar PDF" pelo Playwright e converter as páginas com `pdftoppm`.
-- **Site de teste** (Cloudflare Pages, grátis; configuração pendente — ver seção 3 do `PROJECT_STATUS.md`):
-  `buscaqui-teste.pages.dev`, ligado ao GitHub com a branch de trabalho como produção (sem build, pasta raiz). Usa o
+- **Site de teste** (Cloudflare Pages, grátis, projeto `buscaqui-teste` do Rafael, sem build, pasta raiz): a branch de
+  trabalho fica em **https://claude-sleepy-thompson-oqj14.buscaqui-teste.pages.dev** a cada push (a produção do projeto é a `main`, em
+  `buscaqui-teste.pages.dev`: cópia do site oficial). O GitHub mostra o resultado na verificação "Cloudflare Pages" do
+  commit (`gh api repos/rafaelvbcosta/buscaqui/commits/<sha>/check-runs`). Usa o
   **mesmo banco** do site oficial: teste só com **contas de teste**. O site reconhece o endereço `*.pages.dev`
   (`testSite()` em `js/app.js`) e mostra a faixa. Mudança no banco: `setup.sql` no banco oficial antes do teste.
 - O ambiente do Claude **não acessa** o site real, o Supabase real nem a BrasilAPI (o proxy bloqueia). Quem testa

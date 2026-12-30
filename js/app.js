@@ -1,17 +1,17 @@
-import { sb, configured, recoveryFromUrl } from './supabase.js?v=202612301510';
-import { state, clearState, loadUserData, role, homeFor, isAdmin, loadNewCandidates, totalNewCandidates } from './store.js?v=202612301510';
-import { ICON, esc, avatar, loading, errorCard, isNetError, CONTATO_EMAIL } from './ui.js?v=202612301510';
-import * as auth from './views/auth.js?v=202612301510';
-import * as cand from './views/candidato.js?v=202612301510';
-import * as serv from './views/servicos.js?v=202612301510';
-import * as emp from './views/empresa.js?v=202612301510';
-import * as perfil from './views/perfil.js?v=202612301510';
-import * as planos from './views/planos.js?v=202612301510';
-import * as admin from './views/admin.js?v=202612301510';
-import * as sugestoes from './views/sugestoes.js?v=202612301510';
-import * as legal from './views/legal.js?v=202612301510';
-import { instalar } from './views/instalar.js?v=202612301510';
-import { startPwa } from './pwa.js?v=202612301510';
+import { sb, configured, recoveryFromUrl } from './supabase.js?v=202612301559';
+import { state, clearState, loadUserData, role, homeFor, isAdmin, loadNewCandidates, totalNewCandidates } from './store.js?v=202612301559';
+import { ICON, esc, avatar, loading, errorCard, isNetError, CONTATO_EMAIL } from './ui.js?v=202612301559';
+import * as auth from './views/auth.js?v=202612301559';
+import * as cand from './views/candidato.js?v=202612301559';
+import * as serv from './views/servicos.js?v=202612301559';
+import * as emp from './views/empresa.js?v=202612301559';
+import * as perfil from './views/perfil.js?v=202612301559';
+import * as planos from './views/planos.js?v=202612301559';
+import * as admin from './views/admin.js?v=202612301559';
+import * as sugestoes from './views/sugestoes.js?v=202612301559';
+import * as legal from './views/legal.js?v=202612301559';
+import { instalar } from './views/instalar.js?v=202612301559';
+import { startPwa } from './pwa.js?v=202612301559';
 
 // ---------------------------------------------------------------
 // Rotas (endereços das telas)

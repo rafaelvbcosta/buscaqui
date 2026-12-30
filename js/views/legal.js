@@ -1,11 +1,12 @@
-import { state } from '../store.js?v=202612301510';
-import { ICON, CONTATO_EMAIL, TERMOS_VERSAO } from '../ui.js?v=202612301510';
+import { state } from '../store.js?v=202612301559';
+import { ICON, CONTATO_EMAIL, TERMOS_VERSAO, RESPONSAVEL_NOME, RESPONSAVEL_DOC } from '../ui.js?v=202612301559';
 
 // ============================================================
 // POLÍTICA DE PRIVACIDADE E TERMOS DE USO (abrem logado ou não)
 // Ao mudar o texto de forma importante, troque TERMOS_VERSAO em ui.js.
 // ============================================================
 const mail = `<a href="mailto:${CONTATO_EMAIL}">${CONTATO_EMAIL}</a>`;
+const responsavel = `<b>${RESPONSAVEL_NOME}</b>, ${RESPONSAVEL_DOC}`;
 const dataBR = TERMOS_VERSAO.split('-').reverse().join('/');
 
 function frame(el, title, body) {
@@ -29,7 +30,8 @@ export function privacy(el) {
       apagar seus dados, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018 — LGPD).</p>
 
     <h2>1. Quem cuida dos seus dados</h2>
-    <p>O BuscAqui é o responsável (controlador) pelos dados tratados no site. Para qualquer assunto de privacidade,
+    <p>O BuscAqui é mantido por ${responsavel}, responsável (controladora) pelos dados tratados no site. Para
+      qualquer assunto de privacidade,
       fale com a gente pelo e-mail ${mail}. Esse é o nosso canal de atendimento ao titular dos dados.</p>
 
     <h2>2. Quais dados guardamos</h2>
@@ -127,6 +129,7 @@ export function terms(el) {
       e quem precisa de um serviço. O BuscAqui <b>só faz a ponte</b>: não é empregador, não é agência de emprego,
       não participa da contratação nem da negociação e não garante vaga, contratação, pagamento ou a qualidade de
       um serviço. Combinados, contratos e pagamentos entre usuários são responsabilidade de quem combinou.</p>
+    <p>O BuscAqui é mantido por ${responsavel}. Contato: ${mail}.</p>
 
     <h2>2. Sua conta</h2>
     <ul>

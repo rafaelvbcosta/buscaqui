@@ -41,12 +41,17 @@ não há banco de teste separado. Solução grátis:
 1. **Contas de teste** (`profiles.is_test`, só o admin marca em Admin › Usuários › "Marcar como teste"): contas de
    teste e contas reais não se enxergam (empresa, vagas, divulgação, pedidos de serviço; conta de teste não se candidata
    a vaga real). Garantido no banco (RLS, funções `can_see_owner`/`can_see_company`/`can_see_job`).
-2. **Site de teste** no **Cloudflare Pages** (grátis), ligado ao GitHub, com a **branch de trabalho como produção**
-   (`buscaqui-teste.pages.dev`, sem build, pasta raiz). Mostra a mudança ANTES do merge; usa o mesmo banco. Faixa no
+2. **Site de teste** no **Cloudflare Pages** (grátis), ligado ao GitHub (projeto `buscaqui-teste`, sem build, pasta
+   raiz); a branch de trabalho tem endereço próprio de prévia (abaixo). Mostra a mudança ANTES do merge; usa o mesmo banco. Faixa no
    topo: amarela com conta de teste, vermelha com conta real ("o que você publicar aparece para todos"). `_headers`
    pede ao Google para não indexar o `*.pages.dev`.
-   - [ ] Rafael criar a conta no Cloudflare e o projeto (passo a passo com o Claude).
-   - [ ] Supabase › Authentication › URL Configuration › Redirect URLs: acrescentar `https://buscaqui-teste.pages.dev/**`
+   - [x] Conta no Cloudflare (`rafaelvbcosta@gmail.com`) e projeto **`buscaqui-teste`** (Pages, "Continue to Pages"
+     no fim da tela "Create an app"; sem build) criados pelo Rafael em 30/12/2026. A lista de branches do Cloudflare
+     deu erro, então a **branch de produção ficou `main`** (`buscaqui-teste.pages.dev` = cópia do site oficial) e a
+     branch de trabalho sai como **prévia** do Cloudflare em **https://claude-sleepy-thompson-oqj14.buscaqui-teste.pages.dev** (o Cloudflare corta o nome
+     da branch; o endereço aparece também na verificação "Cloudflare Pages" de cada commit no GitHub). Publicação
+     conferida pelo Claude em 30/12 ("Deploy successful").
+   - [x] Supabase › Authentication › URL Configuration › Redirect URLs: `https://claude-sleepy-thompson-oqj14.buscaqui-teste.pages.dev/**` (feito pelo Rafael em 30/12)
      (senão a confirmação de e-mail e "Esqueci minha senha" feitos no site de teste voltam para o site oficial).
    - Limite: mudança no banco ainda precisa do `setup.sql` no banco oficial **antes** do teste (escrever sempre de um
      jeito que não quebre a versão no ar).
@@ -86,8 +91,9 @@ teste de 30 dias **depois da promoção**. Isso é feito **no dia do lançamento
 > O Rafael pediu (03/11/2026) para ser **lembrado destes itens antes do lançamento oficial**. Sempre que ele falar
 > em abrir o site ao público, divulgar, lançar ou cadastrar as empresas fundadoras, mostre esta lista e confira
 > item por item. Também entra no lembrete semanal de segunda-feira.
-- [ ] **CNPJ do responsável** nas páginas de Privacidade e Termos (o Rafael vai informar; hoje só aparece
-      "BuscAqui" + e-mail). Mudança em `js/views/legal.js`.
+- [x] **Responsável nas páginas de Privacidade e Termos** (30/12/2026, PR #41): **Lydiane Claret Ribeiro da Costa,
+      CPF** (informado pelo Rafael; constantes `RESPONSAVEL_NOME`/`RESPONSAVEL_DOC` em `js/ui.js`). Se abrir CNPJ,
+      trocar ali.
 - [ ] **Revisão dos textos** de Privacidade e Termos **por um advogado** (foram escritos pelo Claude a partir do
       código).
 - [x] **E-mails do site pelo Gmail** (07/11/2026): o e-mail embutido do Supabase só entrega para a equipe do
@@ -226,11 +232,12 @@ Criados em 02-03/11/2026 como artifacts no claude.ai (privados; o Rafael compart
 | #38 | 30/12 | Aviso "Sem internet" do app: no iPhone o ícone aparecia quebrado (quadrado com "?"). O ícone agora vai embutido no próprio `sw.js` (não depende de buscar o arquivo sem internet); `CACHE` passa para `buscaqui-v2` | Não |
 | #39 | 30/12 | Tela **Conta bloqueada** com o e-mail do suporte (`CONTATO_EMAIL`) à mostra e o botão **Escrever para o suporte** (abre o e-mail com assunto e o e-mail da conta já preenchidos); tela `conta-bloqueada` no teste | Não |
 | #40 | 30/12 | **Contas de teste e site de teste**: `profiles.is_test` (só o admin marca, em Admin › Usuários, com filtro "Contas de teste"); conteúdo de conta de teste só aparece para contas de teste e vice-versa (RLS em `companies`, `jobs`, `professionals`, `service_requests` e no `applications_insert`); faixa "Site de teste"/"Conta de teste" no topo; `_headers` (não indexar o `*.pages.dev`); filtros em fileira (`.seg`) rolam para o lado no celular; testes de banco e 5 telas novas. **Também 30/12 (sem PR):** fim do roteiro de testes no site real; 6 contas de teste apagadas pelo Claude a pedido do Rafael e o teste grátis dos CNPJs 12.778.695/0001-16 e 41.136.544/0001-62 devolvido | **Sim** |
+| #41 | 30/12 | **Responsável pelo site** nas páginas de Privacidade (item 1) e Termos (item 1): nome e CPF (`RESPONSAVEL_NOME`, `RESPONSAVEL_DOC` em `js/ui.js`); `TERMOS_VERSAO` 2026-12-30. Também vão neste PR as anotações do site de teste (endereço no Cloudflare e no Supabase) | Não |
 | #32 | 13/12 | App instalável (PWA, ideia 5 parte 1): manifest, ícones do app (512, "maskable" e do iPhone com fundo branco), service worker com aviso "Sem internet", botão "Instalar o app", tela "Como instalar" (`#/instalar`), convite com "Agora não" por 14 dias, quadro em Minha conta; frase sobre o app na Política de privacidade (item 9); teste `tools/testes/app-instalavel.js` | Não |
 
 ## 11. Próximas etapas sugeridas
-1. Configurações técnicas do lançamento **feitas** (07/11/2026). Faltam do checklist da seção 4: CNPJ nas páginas,
-   revisão jurídica e itens de marketing (o Rafael decidiu lançar sem CNPJ por ora).
+1. Configurações técnicas do lançamento **feitas** (07/11/2026). Faltam do checklist da seção 4: revisão jurídica e
+   itens de marketing (responsável com CPF nas páginas legais desde 30/12/2026).
 2. Corrigir os bugs da seção 5 que o Rafael quiser.
 3. Cadastrar as 15–20 empresas fundadoras antes de divulgar (ver estratégia).
 4. Ideias aprovadas (em ordem sugerida): ~~PWA "instalar app"~~ (feito, PR #32) → relatórios do Profissional →

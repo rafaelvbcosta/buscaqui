@@ -1,9 +1,9 @@
-import { sb } from '../supabase.js?v=202612301510';
-import { state, loadUserData } from '../store.js?v=202612301510';
+import { sb } from '../supabase.js?v=202612301559';
+import { state, loadUserData } from '../store.js?v=202612301559';
 import {
   ICON, esc, nl2br, salaryRange, timeAgo, dateBR, avatar, options, loading, empty, toast, modal,
   confirmBox, errMsg, setBusy, formData, badgeStatus, uploadFile, maskPhone, waLink,
-  CATEGORIAS_VAGA, STATUS_CANDIDATURA, errorCard } from '../ui.js?v=202612301510';
+  CATEGORIAS_VAGA, STATUS_CANDIDATURA, errorCard } from '../ui.js?v=202612301559';
 
 // ============================================================
 // Cartão de vaga (usado em várias telas)

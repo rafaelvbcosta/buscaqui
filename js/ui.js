@@ -51,7 +51,11 @@ export const PLANOS_MENSAIS = Object.keys(PLANOS).filter((k) => !PLANOS[k].avuls
 export const DIAS_TESTE_EMPRESA = 30;
 export const LIMITE_SERVICOS = 3; // teste grátis e Básico (Profissional = ilimitado)
 export const CONTATO_EMAIL = 'buscaqui.arcos@gmail.com'; // contato de privacidade e suporte
-export const TERMOS_VERSAO = '2026-12-13'; // data da versão dos termos/política (gravada no aceite do cadastro)
+// Responsável pelo site (exigido para sites que vendem — Decreto 7.962/2013 — e para a LGPD). Aparece nas
+// páginas de Privacidade e Termos. Se um dia houver CNPJ, troque aqui.
+export const RESPONSAVEL_NOME = 'Lydiane Claret Ribeiro da Costa';
+export const RESPONSAVEL_DOC = 'CPF 050.891.916-97';
+export const TERMOS_VERSAO = '2026-12-30'; // data da versão dos termos/política (gravada no aceite do cadastro)
 
 export const STATUS_CANDIDATURA = {
   enviada: { label: 'Enviada', cls: 'b-gray' },
