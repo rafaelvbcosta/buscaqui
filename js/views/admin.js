@@ -1,8 +1,8 @@
-import { sb } from '../supabase.js?v=202612301355';
+import { sb } from '../supabase.js?v=202612301401';
 import {
   ICON, esc, avatar, toast, errMsg, setBusy, confirmBox, modal, empty, dateBR, timeAgo,
   moneyCents, waLink, PLANOS, digits, checkCNPJ, isArcos, pixCode, validCPF, validCNPJ, maskCPF, maskCNPJ,
-} from '../ui.js?v=202612301355';
+} from '../ui.js?v=202612301401';
 
 // ============================================================
 // ÁREA DO ADMINISTRADOR

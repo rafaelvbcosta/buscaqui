@@ -52,7 +52,8 @@ público** (fase de testes; ver pendências em `PROJECT_STATUS.md`).
 
 ## 4. Arquitetura e arquivos
 ```
-index.html               página única; carrega css/styles.css e js/app.js (com ?v=)
+index.html               página única; carrega css/styles.css e js/app.js (com ?v=); `viewport-fit=cover` (iPhone:
+                         topo e menu de baixo usam env(safe-area-inset-*) para não ficar atrás da barrinha/cantos)
 CNAME, .nojekyll          domínio do GitHub Pages / desliga o Jekyll
 assets/logo.png, icone.png  logo (transparente) e ícone (192 px, também ícone do app)
 assets/app-512.png, app-maskable-*.png, apple-touch-icon.png  ícones do app instalado (gerados do icone.png;
