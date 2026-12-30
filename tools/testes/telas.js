@@ -40,6 +40,12 @@ const TELAS = [
   ['profissionais-celular', '/profissionais', C, 390, 844],
   ['pedidos', '/pedidos', P, 390, 844],
   ['conta-bloqueada', '/pedidos', { ...P, bloqueado: true }, 390, 844],
+  // Contas de teste e site de teste (Cloudflare Pages, *.pages.dev): faixa amarela/vermelha no topo
+  ['conta-de-teste', '/vagas', { ...C, teste: true }, 390, 844],
+  ['site-de-teste-conta-teste', '/vagas', { ...C, teste: true, host: 'buscaqui-teste.pages.dev' }, 1280, 800],
+  ['site-de-teste-conta-real', '/painel', { ...E, host: 'buscaqui-teste.pages.dev' }, 390, 844],
+  ['site-de-teste-entrar', '/entrar', { ...C, deslogado: true, host: 'buscaqui-teste.pages.dev' }, 390, 844],
+  ['admin-contas-de-teste', '/admin/usuarios', A, 390, 1000, '[data-t=teste]'],
   ['sem-internet', '/vagas', P, 390, 844, async (pg) => {
     await pg.evaluate(() => { window.__SEMREDE = true; location.hash = '#/pedidos'; });
     await pg.waitForSelector('.net-error');
@@ -138,6 +144,7 @@ const TELAS = [
       window.__ROLE = c.role; window.__ADMIN = !!c.admin; window.__MODE = c.mode || '';
       if (c.deslogado) window.__NOSESSION = true;
       if (c.bloqueado) window.__BLOQUEADO = true;
+      if (c.teste) window.__TESTE = true;
     }, cen);
     await pg.route('**/*', async (rt) => {
       const u = new URL(rt.request().url());
@@ -148,13 +155,13 @@ const TELAS = [
         return rt.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
           body: JSON.stringify({ razao_social: 'EMPRESA TESTE LTDA', descricao_situacao_cadastral: 'ATIVA', municipio: 'ARCOS', uf: 'MG' }) });
       }
-      if (u.host === 'app.local') {
+      if (u.host === 'app.local' || u.host === cen.host) {
         const arq = path.join(RAIZ, u.pathname === '/' ? 'index.html' : u.pathname);
         if (arq.startsWith(RAIZ) && fs.existsSync(arq)) return rt.fulfill({ path: arq });
       }
       return rt.fulfill({ status: 404, body: '' });
     });
-    await pg.goto('http://app.local/#' + hash);
+    await pg.goto(`http://${cen.host || 'app.local'}/#` + hash);
     await pg.waitForTimeout(900);
     if (typeof clicar === 'function') {
       try { await clicar(pg); } catch (e) { erros.push('passo do teste: ' + e.message); }

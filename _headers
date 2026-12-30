@@ -1,0 +1,7 @@
+# Usado só pelo site de teste (Cloudflare Pages, *.pages.dev): pede ao Google para NÃO mostrar o site de teste
+# na busca. O site oficial (GitHub Pages) ignora este arquivo.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex

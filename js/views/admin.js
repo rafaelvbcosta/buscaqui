@@ -1,7 +1,7 @@
-import { sb } from '../supabase.js?v=202612301435';
+import { sb } from '../supabase.js?v=202612301510';
 import {
   ICON, esc, avatar, toast, errMsg, setBusy, confirmBox, modal, empty, dateBR, timeAgo,
-  moneyCents, waLink, PLANOS, digits, checkCNPJ, isArcos, pixCode, validCPF, validCNPJ, maskCPF, maskCNPJ, errorCard } from '../ui.js?v=202612301435';
+  moneyCents, waLink, PLANOS, digits, checkCNPJ, isArcos, pixCode, validCPF, validCNPJ, maskCPF, maskCNPJ, errorCard } from '../ui.js?v=202612301510';
 
 // ============================================================
 // ÁREA DO ADMINISTRADOR
@@ -90,6 +90,7 @@ export async function users(el, _p, ctx) {
   pr.data.forEach((u) => { const f = digits(u.phone); if (f.length >= 10) (fones[f] = fones[f] || []).push(u.id); });
   const dup = (u) => (fones[digits(u.phone)] || []).length > 1;
   const nDup = pr.data.filter(dup).length;
+  const nTeste = pr.data.filter((u) => u.is_test).length;
   el.innerHTML = `
     <div class="page-head"><h1>Usuários</h1><p class="muted">${pr.data.length} conta(s) cadastrada(s).</p></div>
     <div class="card filters">
@@ -100,6 +101,7 @@ export async function users(el, _p, ctx) {
         <button type="button" data-t="profissional">Autônomos</button>
         <button type="button" data-t="empresa">Empresas</button>
         <button type="button" data-t="dup">Possíveis duplicados (${nDup})</button>
+        <button type="button" data-t="teste">Contas de teste (${nTeste})</button>
       </div>
     </div>
     <div class="stack" id="list"></div>`;
@@ -107,7 +109,7 @@ export async function users(el, _p, ctx) {
   const q = el.querySelector('#q');
   const draw = () => {
     const t = q.value.trim().toLowerCase();
-    const res = pr.data.filter((u) => (!tipo || (tipo === 'dup' ? dup(u) : u.role === tipo)) &&
+    const res = pr.data.filter((u) => (!tipo || (tipo === 'dup' ? dup(u) : tipo === 'teste' ? u.is_test : u.role === tipo)) &&
       (!t || [u.full_name, u.email, u.phone, u.cpf, empresa(u.id)?.name, empresa(u.id)?.cnpj].join(' ').toLowerCase().includes(t)));
     el.querySelector('#list').innerHTML = res.map((u) => {
       const pl = plano(u.id), emp = empresa(u.id);
@@ -124,12 +126,14 @@ export async function users(el, _p, ctx) {
             <div class="chips"><span class="tag">${esc(PERFIL[u.role] || u.role)}</span>
               ${emp ? `<span class="tag">${ICON.building} ${esc(emp.name)}</span>` : ''}
               ${pl ? `<span class="badge b-green">${esc(planName(pl.plan))} até ${dateBR(new Date(pl.ends))}</span>` : trial ? '<span class="badge b-yellow">Teste grátis</span>' : ''}
-              ${u.blocked ? '<span class="badge b-red">Bloqueado</span>' : ''}</div>
+              ${u.blocked ? '<span class="badge b-red">Bloqueado</span>' : ''}
+              ${u.is_test ? '<span class="badge b-blue">Conta de teste</span>' : ''}</div>
             <p class="muted small">Cadastro em ${dateBR(u.created_at)}</p></div></div>
         <div class="row wrap">
           ${emp?.cnpj ? `<button class="btn btn-ghost btn-sm" data-check="${emp.id}">${ICON.search} Verificar CNPJ</button>` : ''}
           ${u.role !== 'candidato' ? `<button class="btn btn-ghost btn-sm" data-doc="${u.id}">${ICON.edit} Documento</button>` : ''}
           ${u.role !== 'candidato' ? `<button class="btn btn-ghost btn-sm" data-grant="${u.id}">${ICON.star} Dar plano</button>` : ''}
+          ${u.is_admin ? '' : `<button class="btn btn-ghost btn-sm" data-teste="${u.id}">${ICON.settings} ${u.is_test ? 'Tirar marca de teste' : 'Marcar como teste'}</button>`}
           ${u.is_admin ? '' : u.blocked
             ? `<button class="btn btn-ghost btn-sm" data-unblock="${u.id}">${ICON.check} Desbloquear</button>`
             : `<button class="btn btn-ghost btn-sm danger" data-block="${u.id}">${ICON.ban} Bloquear</button>`}
@@ -146,7 +150,22 @@ export async function users(el, _p, ctx) {
     toast(blocked ? 'Conta bloqueada.' : 'Conta desbloqueada.', 'info');
     draw();
   };
+  // Conta de teste: o que ela publica só aparece para outras contas de teste (e ela só vê o que é de teste)
+  const setTeste = async (id) => {
+    const u = pr.data.find((x) => x.id === id);
+    const nome = u.full_name || u.email;
+    const ok = u.is_test
+      ? await confirmBox('Tirar marca de teste', `O que ${nome} publicou (empresa, vagas, serviços e pedidos) volta a aparecer para todos os usuários, e a conta passa a ver o conteúdo real.`, 'Tirar marca')
+      : await confirmBox('Marcar como conta de teste', `O que ${nome} publicar (empresa, vagas, serviços e pedidos) vai aparecer só para outras contas de teste. A conta também passa a ver só o que é de contas de teste. Use só nas suas contas de teste.`, 'Marcar como teste');
+    if (!ok) return;
+    const { error } = await sb.from('profiles').update({ is_test: !u.is_test }).eq('id', id);
+    if (error) return toast(errMsg(error), 'err');
+    u.is_test = !u.is_test;
+    toast(u.is_test ? 'Conta marcada como teste.' : 'Marca de teste retirada.', 'info');
+    draw();
+  };
   const wire = () => {
+    el.querySelectorAll('[data-teste]').forEach((b) => (b.onclick = () => setTeste(b.dataset.teste)));
     el.querySelectorAll('[data-check]').forEach((b) => (b.onclick = async () => {
       const emp = comps.data.find((c) => c.id === b.dataset.check);
       setBusy(b, true, 'Consultando...');
