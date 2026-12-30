@@ -39,6 +39,7 @@ const TELAS = [
   ['profissionais', '/profissionais', C, 1280, 900],
   ['profissionais-celular', '/profissionais', C, 390, 844],
   ['pedidos', '/pedidos', P, 390, 844],
+  ['conta-bloqueada', '/pedidos', { ...P, bloqueado: true }, 390, 844],
   ['sem-internet', '/vagas', P, 390, 844, async (pg) => {
     await pg.evaluate(() => { window.__SEMREDE = true; location.hash = '#/pedidos'; });
     await pg.waitForSelector('.net-error');
@@ -136,6 +137,7 @@ const TELAS = [
     await pg.addInitScript((c) => {
       window.__ROLE = c.role; window.__ADMIN = !!c.admin; window.__MODE = c.mode || '';
       if (c.deslogado) window.__NOSESSION = true;
+      if (c.bloqueado) window.__BLOQUEADO = true;
     }, cen);
     await pg.route('**/*', async (rt) => {
       const u = new URL(rt.request().url());

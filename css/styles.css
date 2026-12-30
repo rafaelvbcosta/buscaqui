@@ -611,3 +611,8 @@ a.badge:hover { text-decoration: none; filter: brightness(.97); }
 .net-error svg { width: 48px; height: 48px; color: var(--muted); }
 .net-error h2 { margin: .5rem 0 .25rem; }
 .net-error .btn { margin-top: .75rem; }
+
+/* Conta bloqueada: e-mail do suporte */
+.support-box { background: var(--green-50); border-radius: 12px; padding: .9rem 1rem 1rem; margin: 1rem 0; }
+.support-box p { margin: 0; }
+.support-mail { font-weight: 700; color: var(--forest); word-break: break-all; margin: .15rem 0 .75rem !important; }

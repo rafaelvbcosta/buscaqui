@@ -1,5 +1,5 @@
-import { state } from '../store.js?v=202612301410';
-import { ICON, CONTATO_EMAIL, TERMOS_VERSAO } from '../ui.js?v=202612301410';
+import { state } from '../store.js?v=202612301435';
+import { ICON, CONTATO_EMAIL, TERMOS_VERSAO } from '../ui.js?v=202612301435';
 
 // ============================================================
 // POLÍTICA DE PRIVACIDADE E TERMOS DE USO (abrem logado ou não)
