@@ -41,15 +41,17 @@ não há banco de teste separado. Solução grátis:
 1. **Contas de teste** (`profiles.is_test`, só o admin marca em Admin › Usuários › "Marcar como teste"): contas de
    teste e contas reais não se enxergam (empresa, vagas, divulgação, pedidos de serviço; conta de teste não se candidata
    a vaga real). Garantido no banco (RLS, funções `can_see_owner`/`can_see_company`/`can_see_job`).
-2. **Site de teste** no **Cloudflare Pages** (grátis), ligado ao GitHub, com a **branch de trabalho como produção**
-   (`buscaqui-teste.pages.dev`, sem build, pasta raiz). Mostra a mudança ANTES do merge; usa o mesmo banco. Faixa no
+2. **Site de teste** no **Cloudflare Pages** (grátis), ligado ao GitHub (projeto `buscaqui-teste`, sem build, pasta
+   raiz); a branch de trabalho tem endereço próprio de prévia (abaixo). Mostra a mudança ANTES do merge; usa o mesmo banco. Faixa no
    topo: amarela com conta de teste, vermelha com conta real ("o que você publicar aparece para todos"). `_headers`
    pede ao Google para não indexar o `*.pages.dev`.
    - [x] Conta no Cloudflare (`rafaelvbcosta@gmail.com`) e projeto **`buscaqui-teste`** (Pages, "Continue to Pages"
      no fim da tela "Create an app"; sem build) criados pelo Rafael em 30/12/2026. A lista de branches do Cloudflare
      deu erro, então a **branch de produção ficou `main`** (`buscaqui-teste.pages.dev` = cópia do site oficial) e a
-     branch de trabalho sai como **prévia** do Cloudflare, num endereço próprio `*.buscaqui-teste.pages.dev`.
-   - [ ] Supabase › Authentication › URL Configuration › Redirect URLs: acrescentar `https://buscaqui-teste.pages.dev/**`
+     branch de trabalho sai como **prévia** do Cloudflare em **https://claude-sleepy-thompson-oqj14.buscaqui-teste.pages.dev** (o Cloudflare corta o nome
+     da branch; o endereço aparece também na verificação "Cloudflare Pages" de cada commit no GitHub). Publicação
+     conferida pelo Claude em 30/12 ("Deploy successful").
+   - [ ] Supabase › Authentication › URL Configuration › Redirect URLs: acrescentar `https://claude-sleepy-thompson-oqj14.buscaqui-teste.pages.dev/**`
      (senão a confirmação de e-mail e "Esqueci minha senha" feitos no site de teste voltam para o site oficial).
    - Limite: mudança no banco ainda precisa do `setup.sql` no banco oficial **antes** do teste (escrever sempre de um
      jeito que não quebre a versão no ar).
